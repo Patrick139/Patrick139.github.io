@@ -155,20 +155,20 @@ label.chk{font-size:14px;color:var(--grey);display:flex;gap:6px;align-items:cent
 const L = {
   ko: {
     title: "Queen Tours · 서명", settings: "설정", open: "PDF 열기", other: "다른 PDF",
-    stamp: "도장 + 서명", sig: "서명", date: "장소·날짜", text: "글자", draw: "손으로 서명",
+    stamp: "도장", sig: "서명", date: "장소·날짜", text: "글자", draw: "손으로 서명",
     undo: "되돌리기", save: "저장", share: "보내기", done: "완료", clear: "지우기", cancel: "취소",
     pick: "이미지 선택", remove: "삭제",
-    first_title: "처음 한 번만", first_text: "'설정'에서 '도장 + 서명' 이미지를 넣어 주세요. 이 노트북(휴대폰)에만 저장돼요.",
+    first_title: "처음 한 번만", first_text: "'설정'에서 도장과 서명 이미지를 넣어 주세요. 이 노트북(휴대폰)에만 저장돼요.",
     start_title: "서명할 PDF를 여세요",
     start_1: "'PDF 열기'를 누르고 호텔이 보낸 PDF를 고르세요.",
-    start_2: "'도장 + 서명'을 누르고, 넣을 자리를 누르세요. 빈칸은 '글자', 날짜는 '장소·날짜'.",
+    start_2: "'도장'을 누르고 넣을 자리를 누르세요. 그다음 '서명'을 누르고 도장 위를 누르세요. 빈칸은 '글자', 날짜는 '장소·날짜'.",
     start_3: "'저장'을 누르고, 저장된 PDF를 Gmail 답장에 첨부하세요.",
     privacy: "PDF와 도장은 이 기기를 떠나지 않아요. 인터넷으로 보내지 않아요.",
     hint_place: "넣을 자리를 누르세요.", hint_sel: "끌어서 옮기기 · ↘ 크기 · ✕ 삭제",
     hint_text: "글자를 입력하세요. ✥ 를 끌면 옮겨져요.", hint_ready: "도구를 고르세요.",
     no_stamp: "먼저 '설정'에서 이미지를 넣어 주세요.",
     settings_title: "설정 (처음 한 번만)",
-    settings_text: "흰 종이에 도장을 찍고 서명한 것을 스캔하거나 사진으로 찍어서 고르세요. 흰 배경은 자동으로 지워져요.",
+    settings_text: "도장: Drive 폴더 'Digitaler Stempel'에서 다운로드한 도장 파일을 고르세요. 서명: 흰 종이에 서명하고 사진을 찍어서 고르세요. 흰 배경은 자동으로 지워져요.",
     bg: "흰 배경 지우기", place_label: "장소:",
     draw_title: "손가락이나 마우스로 서명하세요",
     saved: "저장했어요: ", saved2: " (다운로드 폴더). Gmail 답장에 첨부하세요.",
@@ -178,20 +178,20 @@ const L = {
   },
   de: {
     title: "Queen Tours · Unterschreiben", settings: "Einrichten", open: "PDF öffnen", other: "Anderes PDF",
-    stamp: "Stempel + Unterschrift", sig: "Unterschrift", date: "Ort, Datum", text: "Text", draw: "Von Hand",
+    stamp: "Stempel", sig: "Unterschrift", date: "Ort, Datum", text: "Text", draw: "Von Hand",
     undo: "Rückgängig", save: "Speichern", share: "Senden", done: "Fertig", clear: "Löschen", cancel: "Abbrechen",
     pick: "Bild wählen", remove: "Entfernen",
-    first_title: "Einmal einrichten", first_text: "Unter „Einrichten“ das Bild „Stempel + Unterschrift“ hinterlegen. Es bleibt nur auf diesem Gerät.",
+    first_title: "Einmal einrichten", first_text: "Unter „Einrichten“ Stempel und Unterschrift hinterlegen. Beides bleibt nur auf diesem Gerät.",
     start_title: "PDF zum Unterschreiben öffnen",
     start_1: "„PDF öffnen“ drücken und das PDF vom Hotel wählen.",
-    start_2: "„Stempel + Unterschrift“ drücken, dann auf die Stelle tippen. Felder mit „Text“, Datum mit „Ort, Datum“.",
+    start_2: "„Stempel“ drücken und auf die Stelle tippen, dann „Unterschrift“ drücken und auf den Stempel tippen. Felder mit „Text“, Datum mit „Ort, Datum“.",
     start_3: "„Speichern“ drücken und das gespeicherte PDF an die Gmail-Antwort anhängen.",
     privacy: "PDF und Stempel bleiben auf diesem Gerät. Nichts wird ins Internet geschickt.",
     hint_place: "Auf die Stelle tippen, wo es hin soll.", hint_sel: "Ziehen zum Verschieben · ↘ Größe · ✕ Löschen",
     hint_text: "Text eintippen. Mit ✥ verschieben.", hint_ready: "Werkzeug wählen.",
     no_stamp: "Zuerst unter „Einrichten“ das Bild hinterlegen.",
     settings_title: "Einrichten (einmal)",
-    settings_text: "Auf weißem Papier stempeln und unterschreiben, einscannen oder fotografieren und hier wählen. Der weiße Hintergrund wird automatisch entfernt.",
+    settings_text: "Stempel: die Datei aus dem Drive-Ordner „Digitaler Stempel“ herunterladen und hier wählen. Unterschrift: auf weißem Papier unterschreiben, fotografieren und hier wählen. Der weiße Hintergrund wird automatisch entfernt.",
     bg: "Weißen Hintergrund entfernen", place_label: "Ort:",
     draw_title: "Mit Finger oder Maus unterschreiben",
     saved: "Gespeichert: ", saved2: " (Ordner Downloads). An die Gmail-Antwort anhängen.",
@@ -385,7 +385,7 @@ function removeObj(o) {
 }
 
 function onLayerDown(ev, p) {
-  if (ev.target !== p.layer) return;
+  if (ev.target !== p.layer && !mode) return;     // im Platzier-Modus auch auf vorhandene Objekte setzen
   const r = p.layer.getBoundingClientRect();
   const fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
   if (!mode) { select(null); if (document.activeElement) document.activeElement.blur(); return; }
