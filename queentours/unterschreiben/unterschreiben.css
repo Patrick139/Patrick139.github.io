@@ -64,6 +64,7 @@ body.arbeitet { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr
 #tipp { padding-right: 14px; }
 #auswahl { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 9; display: flex; gap: 2px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; padding: 4px; background: var(--blatt); border: 1px solid var(--linie-stark); border-radius: 10px; box-shadow: var(--schatten); }
 #auswahl::-webkit-scrollbar { display: none; }
+#auswahl.oben { bottom: auto !important; top: 58px; }
 #auswahl .tat { flex: none; min-width: 58px; min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 4px 8px; border: 0; background: none; border-radius: 7px; font-size: .6875rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
 #auswahl .tat .tropfen { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--linie-stark); }
 #auswahl .tat.gefahr { color: var(--rot-tief); }
@@ -82,13 +83,10 @@ body.arbeitet { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr
   #auswahl { left: calc(118px + (100% - 118px) / 2); }
   #stapel { padding-left: 24px; padding-right: 24px; }
 }
-@media (max-width: 899px) { .kopf .wort { display: none; } .kopf .nurgross { display: none; } .kopf .knopf.eng { padding: 8px 10px; } .arbeitet .kopf #einstellungsknopf, .arbeitet .kopf #sprachknopf { display: none; } }
+@media (max-width: 899px) { .kopf .nurgross { display: none; } .kopf .knopf.eng { padding: 8px 10px; } .arbeitet .kopf #einstellungsknopf, .arbeitet .kopf #sprachknopf { display: none; } }
 @media (max-height: 460px) { .tippt #leiste { display: none; } }
 
 /* Von Hand */
 .brett { width: 100%; height: min(260px, 46dvh); border: 1px solid var(--linie-stark); border-radius: 9px; background: #fffefb; touch-action: none; cursor: crosshair; display: block; }
 .brettlinie { position: relative; }
 .brettlinie::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 24%; border-bottom: 1.5px dashed var(--linie-stark); pointer-events: none; }
-.erledigt { display: grid; justify-items: center; text-align: center; gap: 10px; }
-.erledigt .dateiname { font-weight: 600; overflow-wrap: anywhere; }
-.stapelknoepfe { display: grid; gap: 8px; width: 100%; }

@@ -1,14 +1,14 @@
 // Hält die Werkzeuge auf dem Gerät, damit sie auch ohne Internet laufen, und nimmt geteilte PDFs entgegen.
 // WICHTIG: Nach jeder Änderung an einer Datei „node tests/fassung.mjs“ ausführen. Das trägt eine neue FASSUNG ein; ohne sie sehen die Geräte weiter den alten Stand.
-const FASSUNG = "2026-12-22-3c18ef5e68";
+const FASSUNG = "2026-12-22-3259447752";
 const LAGER = "queentours-" + FASSUNG, NEBEN = "queentours-neben", EINGANG = "queentours-eingang";
 
 const KERN = [
-  "./", "start.js", "start.css", "manifest.webmanifest",
-  "unterschreiben/", "unterschreiben/unterschreiben.js", "unterschreiben/unterschreiben.css", "unterschreiben/stellen.js",
-  "rechnung/", "rechnung/rechnung.js", "rechnung/rechnung.css", "rechnung/logik.js", "rechnung/rechnung-pdf.js",
-  "einstellungen/", "einstellungen/einstellungen.js", "einstellungen/einstellungen.css",
-  "gemeinsam/stil.css", "gemeinsam/basis.js", "gemeinsam/daten.js", "gemeinsam/beispiel.js", "gemeinsam/bilder.js", "gemeinsam/pdfwerk.js", "gemeinsam/excel.js",
+  "./", "start.js", "start.css", "texte.js", "manifest.webmanifest",
+  "unterschreiben/", "unterschreiben/unterschreiben.js", "unterschreiben/unterschreiben.css", "unterschreiben/texte.js", "unterschreiben/stellen.js", "unterschreiben/ausgabe.js", "unterschreiben/hand.js",
+  "rechnung/", "rechnung/rechnung.js", "rechnung/rechnung.css", "rechnung/texte.js", "rechnung/logik.js", "rechnung/zustand.js", "rechnung/liste.js", "rechnung/kunden.js", "rechnung/formular.js", "rechnung/ausstellen.js", "rechnung/beleg.js", "rechnung/vorschau.js", "rechnung/rechnung-pdf.js",
+  "einstellungen/", "einstellungen/einstellungen.js", "einstellungen/einstellungen.css", "einstellungen/texte.js",
+  "gemeinsam/stil.css", "gemeinsam/texte.js", "gemeinsam/basis.js", "gemeinsam/daten.js", "gemeinsam/beispiel.js", "gemeinsam/bilder.js", "gemeinsam/pdfwerk.js", "gemeinsam/excel.js",
   "gemeinsam/schrift/QTSans-Regular.woff2", "gemeinsam/schrift/QTSans-SemiBold.woff2", "gemeinsam/schrift/QTSans-Regular.ttf.gz", "gemeinsam/schrift/QTSans-SemiBold.ttf.gz",
   "gemeinsam/bibliotheken/pdf-lib.min.js", "gemeinsam/bibliotheken/fontkit.min.js", "gemeinsam/bibliotheken/pdfjs/pdf.min.js", "gemeinsam/bibliotheken/pdfjs/pdf.worker.min.js",
   "gemeinsam/bibliotheken/pdfjs/wasm/openjpeg.wasm", "gemeinsam/bibliotheken/pdfjs/wasm/jbig2.wasm",

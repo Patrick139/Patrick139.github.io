@@ -129,7 +129,7 @@ export async function baueRechnung(r, { firma, bank, logo, stempel, spesen = fal
   if (beispiel) for (const p of seiten) p.drawText("SAMPLE", { x: 112, y: 250, size: 118, font: fett, color: ROT, opacity: .1, rotate: lib.degrees(42) });          // damit niemand das Beispiel für eine echte Rechnung hält
 
   d.setTitle(`${titel} ${r.nummer || ""}`.trim()); d.setAuthor(firma.name || ""); d.setSubject(k.name || ""); d.setLanguage(s); d.setCreator("Queen Tours Werkzeuge"); d.setProducer("Queen Tours Werkzeuge");
-  const { frueher, ...daten } = r;
+  const { frueher, zahlungen, eingang, bezahltAm, ...daten } = r;          // nur, was auf der Rechnung steht; Zahlungen gehen den Empfänger des PDFs nichts an
   if (!beispiel) d.context.lookup(d.context.trailerInfo.Info).set(PDFName.of(DATENFELD), PDFHexString.fromText(JSON.stringify(daten)));
   return d.save({ useObjectStreams: false });
 }

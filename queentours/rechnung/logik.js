@@ -3,7 +3,6 @@
 export const zwei = (n) => String(n).padStart(2, "0");
 export const heute = (d = new Date()) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
 export function plusTage(iso, n) { const [j, m, t] = iso.split("-").map(Number), d = new Date(j, m - 1, t + n); return heute(d); }
-export const tageZwischen = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
 
 /* ---------- Zahlen ---------- */
 // Versteht 14.000,00 – 14,000.00 – 14 000 – 14000 – -10000. Ein einzelnes Trennzeichen vor genau drei Ziffern gilt als Tausenderpunkt.
@@ -57,6 +56,18 @@ export function summen(r) {
   const netto = cent(r.positionen.reduce((s, p) => s + zeilenSumme(p), 0));
   const satz = r.steuer && r.steuer.art === "satz" ? Number(r.steuer.satz) || 0 : 0, ust = cent(netto * satz / 100);
   return { netto, satz, ust, brutto: cent(netto + ust) };
+}
+
+/* ---------- Zahlungen ---------- */
+// zahlungen: jede einzeln, eingang: ihre Summe, bezahltAm: Tag der letzten Zahlung, sobald nichts mehr erwartet wird (Bankspesen dürfen fehlen)
+export const zahlungenVon = (r) => r.zahlungen || (r.bezahltAm ? [{ tag: r.bezahltAm, betrag: r.eingang ?? summen(r).brutto }] : []);
+export const rest = (r) => cent(summen(r).brutto - zahlungenVon(r).reduce((s, q) => s + q.betrag, 0));
+export function setzeZahlungen(r, liste, erledigt) {
+  delete r.zahlungen; delete r.eingang; r.bezahltAm = null;
+  if (!liste.length) return r;
+  r.zahlungen = liste; r.eingang = cent(liste.reduce((s, q) => s + q.betrag, 0));
+  if (erledigt || rest(r) <= 0) r.bezahltAm = liste.map((q) => q.tag).sort().pop();
+  return r;
 }
 
 /* ---------- Rechnungsnummern ---------- */

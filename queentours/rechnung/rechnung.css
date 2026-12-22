@@ -11,7 +11,7 @@
 .offen { margin: 2px 0 12px; }
 .offen strong { font-weight: 600; }
 .zeilen { background: var(--blatt); border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; }
-.zeile { display: grid; grid-template-columns: minmax(128px, .9fr) minmax(0, 2.2fr) 104px 104px 128px 104px; gap: 12px; align-items: center; padding: 12px 16px; color: inherit; text-decoration: none; border-top: 1px solid var(--linie); min-height: 58px; }
+.zeile { display: grid; grid-template-columns: 150px minmax(0, 1fr) 96px 96px 124px 108px; gap: 12px; align-items: center; padding: 12px 16px; color: inherit; text-decoration: none; border-top: 1px solid var(--linie); min-height: 58px; }
 .zeile:first-child { border-top: 0; }
 .zeile.ueber { font-size: .8125rem; color: var(--grau); min-height: 0; padding: 9px 16px; background: #f5eee1; }
 .zeile .nr { font-weight: 600; }
@@ -29,7 +29,7 @@
 .stand.entwurf { background: none; border: 1px dashed var(--linie-stark); color: var(--grau); }
 .leer { padding: 40px 20px; text-align: center; display: grid; gap: 14px; justify-items: center; }
 .unten { margin-top: 16px; }
-@media (max-width: 760px) {
+@media (max-width: 899px) {          /* Telefon, auch aufgeklappt: Nummer und Betrag oben, darunter der volle Name */
   .zeile.ueber { display: none; }
   .zeile { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 14px; }
   .zeile .nr { grid-row: 1; } .zeile .geld { grid-row: 1; grid-column: 2; }
@@ -39,7 +39,7 @@
 }
 
 .zeile .wer .nurschmal { display: none; }
-@media (max-width: 760px) { .zeile .wer .nurschmal { display: block; } }
+@media (max-width: 899px) { .zeile .wer .nurschmal { display: block; } }
 .dringend { color: var(--rot-tief) !important; font-weight: 600; }
 
 /* Kundenauswahl */
@@ -90,12 +90,12 @@
 .pruefliste li.fehler { background: var(--rot-hauch); color: var(--rot-tief); font-weight: 600; }
 .angaben { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 18px; margin: 0; }
 .angaben dt { color: var(--grau); } .angaben dd { margin: 0; white-space: pre-line; }
-.aktionen { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+.aktionen { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
 .wege { display: grid; gap: 8px; }
 .wege button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--linie-stark); border-radius: 8px; background: var(--feld); text-align: left; cursor: pointer; }
 .wege button svg { color: var(--rot-tief); }
 .wege strong, .wege small { display: block; } .wege strong { font-weight: 600; } .wege small { color: var(--grau); font-size: .875rem; }
-.aktionen .haupt { grid-column: 1 / -1; } .aktionen .knopf { padding: 8px 10px; line-height: 1.25; white-space: normal; }
+.aktionen .haupt, .aktionen .knopf:last-child:nth-child(even) { grid-column: 1 / -1; } .aktionen .knopf { padding: 8px 10px; line-height: 1.25; white-space: normal; }
 @media (min-width: 1020px) {
   .zweispalter { grid-template-columns: minmax(440px, 620px) minmax(380px, 1fr); }
   .vorschau { position: sticky; top: 76px; align-self: start; max-height: calc(100dvh - 92px); overflow: auto; padding: 2px 4px 12px; }
@@ -104,5 +104,7 @@
   .fussleiste .nurklein { display: none; }
 }
 @media (max-width: 1019px) { .formular-offen .vorschau { display: none; } .vorschau-offen .formular { display: none; } }
+.fussleiste .kurzform { display: none; }
+@media (max-width: 560px) { .fussleiste .langform { display: none; } .fussleiste .kurzform { display: inline; } }
 @media (max-width: 480px) { .fussleiste { gap: 6px; } .fussleiste .knopf { padding: 8px 12px; } }
 .ganz { white-space: nowrap; }

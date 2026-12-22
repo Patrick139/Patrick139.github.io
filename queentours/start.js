@@ -1,14 +1,10 @@
 // Startseite der Queen-Tours-Werkzeuge
-import { $, h, t, woerter, kopfzeile, symbol, beiSprachwechsel, uebersetze, dienstStarten, fenster, istBeispiel } from "./gemeinsam/basis.js";
+import { $, h, t, woerter, kopfzeile, symbol, beiSprachwechsel, beiRueckkehr, uebersetze, dienstStarten, fenster, meldeFehler, istBeispiel } from "./gemeinsam/basis.js";
 import { werte, rechnungen, vorbereiten, dauerhaftBehalten } from "./gemeinsam/daten.js";
 import { stand } from "./rechnung/logik.js";
+import texte from "./texte.js";
 
-woerter({
-  ko: { name: "Queen Tours", unterschreiben: "서류에 도장·서명", unterschreiben_text: "호텔이 보낸 PDF를 열고 도장을 찍어서 보내요.", rechnung: "인보이스 만들기", rechnung_text: "고객을 고르고 금액을 넣으면 PDF가 완성돼요.", rechnung_offen: "미입금 {n}건", weitermachen: "하던 작업이 있어요: {name}",
-    e_titel: "설정", e_text: "도장, 서명, 회사 정보, 백업", zuerst: "처음 한 번만", zuerst_text: "설정 파일을 불러오면 회사 정보, 도장, 서명, 고객이 한 번에 들어가요.", zuerst_knopf: "설정 파일 불러오기", app: "앱으로 설치하기", app_text: "바탕화면이나 홈 화면에서 바로 열고, 인터넷이 없어도 돼요.", app_wie: "Chrome이나 삼성 인터넷에서 메뉴(⋮)를 열고 ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르세요. 노트북에서는 Chrome이나 Edge 주소창 오른쪽의 설치 아이콘을 누르세요.", privat: "모든 내용은 이 기기에만 저장돼요. 인터넷으로 보내지 않아요." },
-  de: { name: "Queen Tours", unterschreiben: "Stempeln und unterschreiben", unterschreiben_text: "PDF vom Hotel öffnen, Stempel und Unterschrift setzen, zurückschicken.", rechnung: "Rechnung schreiben", rechnung_text: "Kunde wählen, Beträge eintragen, fertiges PDF.", rechnung_offen: "{n} offen", weitermachen: "Angefangen: {name}",
-    e_titel: "Einstellungen", e_text: "Stempel, Unterschrift, Firmendaten, Sicherung", zuerst: "Einmal einrichten", zuerst_text: "Die Einrichtungsdatei bringt Firmendaten, Stempel, Unterschrift und Kunden auf einmal mit.", zuerst_knopf: "Einrichtungsdatei laden", app: "Als App installieren", app_text: "Öffnet sich direkt vom Desktop oder Startbildschirm und läuft auch ohne Internet.", app_wie: "In Chrome oder Samsung Internet das Menü (⋮) öffnen und „Zum Startbildschirm hinzufügen“ oder „App installieren“ wählen. Am Laptop in Chrome oder Edge auf das Installieren-Zeichen rechts in der Adresszeile klicken.", privat: "Alles bleibt auf diesem Gerät. Nichts wird ins Internet geschickt." }
-});
+woerter(texte);
 
 const bild = (inhalt) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 216 158"); s.setAttribute("aria-hidden", "true"); s.innerHTML = inhalt; return s; };
 const KRONE = '<path d="M12.3 30.8l-2-12.6c-.1-.8.7-1.3 1.4-.8l6.3 4.7 5-9.3c.4-.8 1.6-.8 2 0l5 9.3 6.3-4.7c.7-.5 1.5 0 1.4.8l-2 12.6c-.1.6-.5.9-1.1.9H13.4c-.6 0-1-.3-1.1-.9zM13.4 34.2h21.2c.6 0 1 .4 1 1v1.3c0 .6-.4 1-1 1H13.4c-.6 0-1-.4-1-1v-1.3c0-.6.4-1 1-1z"/>';
@@ -35,5 +31,5 @@ async function zeige() {
   uebersetze($("#haus"));
 }
 beiSprachwechsel(zeige);
-(async () => { await vorbereiten(); await zeige(); document.body.dataset.bereit = "1"; dienstStarten(); dauerhaftBehalten(); })();
-addEventListener("pageshow", (e) => { if (e.persisted) zeige(); });
+beiRueckkehr(zeige);
+(async () => { await vorbereiten(); await zeige(); document.body.dataset.bereit = "1"; dienstStarten(); dauerhaftBehalten(); })().catch(meldeFehler);

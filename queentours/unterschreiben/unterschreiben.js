@@ -1,50 +1,17 @@
 // Unterlagen stempeln und unterschreiben. PDF, Stempel und Unterschrift bleiben im Browser.
-import { $, $$, h, t, woerter, sprache, beiSprachwechsel, kopfzeile, symbol, melde, meldeFehler, warten, fenster, frage, verzoegert, ladeHerunter, kannTeilen, teile, waehleDateien, dateiName, dienstStarten, uebersetze, istBeispiel, WURZEL } from "../gemeinsam/basis.js";
+//   ausgabe.js  baut das fertige PDF      hand.js   Unterschrift mit dem Finger
+//   stellen.js  sucht die Unterschriftsstellen      texte.js  alle Texte
+import { $, $$, h, t, woerter, tausche, beiSprachwechsel, beiRueckkehr, kopfzeile, symbol, melde, meldeFehler, warten, fenster, frage, verzoegert, ladeHerunter, kannTeilen, teile, waehleDateien, dateiName, dienstStarten, uebersetze, istBeispiel, Hinweis, WURZEL } from "../gemeinsam/basis.js";
 import { werte, kenn, vorbereiten, dauerhaftBehalten } from "../gemeinsam/daten.js";
-import { bildLaden, leinwand, zuschneiden, einfaerben, datenUrlZuBytes } from "../gemeinsam/bilder.js";
-import { pdfOeffnen, pdfSchreiber, schrift, fehlendeZeichen, ZEILENHOEHE, GRUNDLINIE } from "../gemeinsam/pdfwerk.js";
+import { bildLaden, leinwand, einfaerben, datenUrlZuBytes } from "../gemeinsam/bilder.js";
+import { pdfOeffnen, pdfSchreiber, fehlendeZeichen, ZEILENHOEHE } from "../gemeinsam/pdfwerk.js";
+import { baueAusgabe, BLAU, SCHWARZ, ZEICHEN } from "./ausgabe.js";
 import { findeStellen } from "./stellen.js";
+import { vonHand } from "./hand.js";
+import texte from "./texte.js";
 
-woerter({
-  ko: {
-    titel: "도장·서명", pdf_oeffnen: "PDF 열기", anderes: "다른 PDF 열기", ablage: "PDF를 여기로 끌어 놓아도 돼요. 여러 개를 한 번에 열 수 있고, 사진(JPG, PNG)도 돼요.", ablage_handy: "여러 개를 한 번에 열 수 있고, 사진도 돼요. Gmail에서 PDF를 ‘공유’ → Queen Tours로 보내도 열려요.", loslassen: "놓으면 열려요",
-    schritt1: "호텔이 보낸 PDF를 열어요.", schritt2: "‘도장+서명’을 누르고, 넣을 자리를 눌러요. 빈칸은 ‘글자’로 채워요.", schritt3: "저장해서 Gmail 답장에 첨부해요.",
-    privat: "PDF와 도장은 이 기기에만 있어요. 인터넷으로 보내지 않아요.",
-    kein_stempel: "도장이 아직 없어요", kein_stempel_text: "설정에서 도장과 서명을 한 번만 넣어 주세요.", zu_einstellungen: "설정 열기",
-    weiter_titel: "하던 작업이 있어요", weiter_text: "{name} – 넣은 것 {n}개", weiter: "이어서 하기", verwerfen: "지우기",
-    beides: "도장+서명", stempel: "도장", unterschrift: "서명", datum: "날짜", text: "글자", haken: "체크", hand: "직접 서명", leiste: "도구",
-    setzen: "넣을 자리를 누르세요", neuer_text: "새 글자", texte_hinweis: "글자를 고르거나 바로 자리를 누르세요",
-    kleiner: "작게", groesser: "크게", schwarz: "검은색", blau: "파란색", alle_seiten: "모든 페이지", kopie: "복사", loeschen: "삭제", form: "형식", loesen: "분리", aendern: "고치기", auswahl: "선택한 것",
-    rueck: "되돌리기", wieder: "다시 하기", speichern: "저장", senden: "보내기", seite: "{n} / {m}", vorige: "이전 페이지", naechste: "다음 페이지", stelle: "서명란: {n}페이지", letzte_seite: "마지막 페이지", raus: "축소", rein: "확대", passend: "너비에 맞추기",
-    text_platz: "입력하세요", nichts: "아직 넣은 것이 없어요.", ungesichert: "저장하지 않은 내용이 있어요. 그래도 다른 PDF를 열까요?", trotzdem: "열기",
-    gespeichert: "저장했어요", wo: "다운로드 폴더에 있어요.", wie: "Gmail에서 ‘답장’을 누르고 이 파일을 첨부하세요.", naechstes: "다음 PDF 열기 ({n}개 남음)", weiter_bearbeiten: "계속 편집하기", gesendet: "보냈어요.",
-    als_bild: "이 PDF는 편집이 잠겨 있어서, 인쇄한 것처럼 이미지로 저장했어요.",
-    hand_titel: "손가락이나 마우스로 서명하세요", hand_leeren: "지우기", hand_merken: "내 서명으로 저장하기",
-    kennwort_titel: "비밀번호가 필요한 PDF예요", kennwort_text: "보낸 사람이 알려 준 비밀번호를 입력하세요.", kennwort_falsch: "비밀번호가 맞지 않아요. 다시 입력하세요.", oeffnen: "열기", beispiel_oeffnen: "예시 서류 열기", beispiel_pdf: "호텔이 보낸 것처럼 만든 예시예요. 도장을 찍어 보세요.", beispiel_tipp: "먼저 ‘도장+서명’을 누르세요",
-    f_pdf_kaputt: "‘{name}’을(를) 열 수 없어요. 파일이 손상됐거나 PDF가 아니에요.", f_nicht_passend: "PDF나 사진(JPG, PNG)만 열 수 있어요.",
-    wie_zuletzt: "지난번 PDF와 같은 자리에 넣을까요?", uebernehmen: "넣기", auf_allen: "모두 {n}개 페이지에 넣었어요.", schriftzeichen: "이 글자는 글꼴에 없어서 이미지로 넣어요: {z}"
-  },
-  de: {
-    titel: "Unterschreiben", pdf_oeffnen: "PDF öffnen", anderes: "Anderes PDF öffnen", ablage: "Oder die Datei hierher ziehen. Auch mehrere auf einmal, auch Fotos (JPG, PNG).", ablage_handy: "Auch mehrere auf einmal, auch Fotos. Aus Gmail geht es auch direkt: beim PDF auf „Teilen“ und Queen Tours wählen.", loslassen: "Loslassen zum Öffnen",
-    schritt1: "Das PDF vom Hotel öffnen.", schritt2: "„Beides“ (Stempel und Unterschrift) drücken und auf die Stelle tippen. Leere Felder mit „Text“ ausfüllen.", schritt3: "Speichern und an die Gmail-Antwort anhängen.",
-    privat: "PDF und Stempel bleiben auf diesem Gerät. Nichts wird ins Internet geschickt.",
-    kein_stempel: "Noch kein Stempel hinterlegt", kein_stempel_text: "Stempel und Unterschrift einmal in den Einstellungen hinterlegen.", zu_einstellungen: "Einstellungen öffnen",
-    weiter_titel: "Es gibt eine angefangene Arbeit", weiter_text: "{name} – {n} Einträge", weiter: "Weitermachen", verwerfen: "Verwerfen",
-    beides: "Beides", stempel: "Stempel", unterschrift: "Unter\u00adschrift", datum: "Datum", text: "Text", haken: "Haken", hand: "Von Hand", leiste: "Werkzeuge",
-    setzen: "Auf die Stelle tippen", neuer_text: "Neuer Text", texte_hinweis: "Text wählen oder gleich auf die Stelle tippen",
-    kleiner: "Kleiner", groesser: "Größer", schwarz: "Schwarz", blau: "Blau", alle_seiten: "Alle Seiten", kopie: "Kopie", loeschen: "Löschen", form: "Form", loesen: "Trennen", aendern: "Ändern", auswahl: "Ausgewählter Eintrag",
-    rueck: "Rückgängig", wieder: "Wiederholen", speichern: "Speichern", senden: "Senden", seite: "{n} / {m}", vorige: "Vorige Seite", naechste: "Nächste Seite", stelle: "Unterschrift: Seite {n}", letzte_seite: "Letzte Seite", raus: "Verkleinern", rein: "Vergrößern", passend: "An Breite anpassen",
-    text_platz: "Text", nichts: "Es ist noch nichts eingefügt.", ungesichert: "Es gibt Einträge, die noch nicht gespeichert sind. Trotzdem ein anderes PDF öffnen?", trotzdem: "Öffnen",
-    gespeichert: "Gespeichert", wo: "Die Datei liegt im Ordner Downloads.", wie: "In Gmail auf „Antworten“ drücken und diese Datei anhängen.", naechstes: "Nächstes PDF öffnen (noch {n})", weiter_bearbeiten: "Weiter bearbeiten", gesendet: "Gesendet.",
-    als_bild: "Dieses PDF ist gegen Änderungen gesperrt. Es wurde wie ein Ausdruck als Bild gespeichert.",
-    hand_titel: "Mit Finger oder Maus unterschreiben", hand_leeren: "Leeren", hand_merken: "Als meine Unterschrift merken",
-    kennwort_titel: "Dieses PDF braucht ein Kennwort", kennwort_text: "Das Kennwort eingeben, das der Absender mitgeteilt hat.", kennwort_falsch: "Das Kennwort stimmt nicht. Bitte nochmals eingeben.", oeffnen: "Öffnen", beispiel_oeffnen: "Beispiel öffnen", beispiel_pdf: "Ein erfundener Hotelvertrag zum Ausprobieren.", beispiel_tipp: "Zuerst auf „Beides“ tippen",
-    f_pdf_kaputt: "„{name}“ lässt sich nicht öffnen. Die Datei ist beschädigt oder kein PDF.", f_nicht_passend: "Es lassen sich nur PDFs und Fotos (JPG, PNG) öffnen.",
-    wie_zuletzt: "An denselben Stellen stempeln wie beim letzten PDF?", uebernehmen: "Übernehmen", auf_allen: "Auf {n} Seiten eingefügt.", schriftzeichen: "Diese Zeichen fehlen in der Schrift und werden als Bild eingesetzt: {z}"
-  }
-});
+woerter(texte);
 
-const BLAU = "#1f3f8f", SCHWARZ = "#111111";
 const VORGABE = { stempel: 125, unterschrift: 88, hand: 96, text: 11, haken: 13 };   // Breiten in pt (Stempel 44 mm wie am Papier), Text als Schriftgröße
 const z = {
   name: "", bytes: null, doc: null, seiten: [], objekte: [], gewaehlt: null, modus: null, zoom: 1, passend: true,
@@ -91,25 +58,28 @@ async function dateienWaehlen() {
   const d = await waehleDateien({ accept: "application/pdf,.pdf,image/jpeg,image/png,image/webp", mehrere: true });
   if (d.length) await dateienOeffnen(d);
 }
-async function darfWechseln() { return z.gesichert || !z.objekte.length || frage(t("ungesichert"), { ja: t("trotzdem") }); }
-
+// Fragt nach, bevor nicht gespeicherte Arbeit verloren geht; auch die von vorhin, die auf der Startansicht wartet
+async function darfWechseln() {
+  const offen = z.doc ? !z.gesichert && z.objekte.length : (await werte.hole("sitzung"))?.objekte.length;
+  return !offen || frage(t("ungesichert"), { ja: t("trotzdem") });
+}
 async function dateienOeffnen(dateien) {
   const passend = [...dateien].filter((d) => d.type === "application/pdf" || /\.pdf$/i.test(d.name) || /^image\//.test(d.type));
   if (!passend.length) { melde(t("f_nicht_passend"), { fehler: true }); return; }
-  z.reihe = passend.slice(1);
-  await dateiOeffnen(passend[0]);
+  z.reihe = passend; await naechsteOeffnen();
 }
+// Öffnet die nächste Datei der Reihe. Was sich nicht öffnen lässt, wird gemeldet und übersprungen.
+async function naechsteOeffnen() { while (z.reihe.length) { const [d, ...r] = z.reihe; z.reihe = r; if (await dateiOeffnen(d)) return; } }
 async function dateiOeffnen(datei) {
   warten(true);
   try {
     const roh = /^image\//.test(datei.type) ? await fotoZuPdf(datei) : new Uint8Array(await datei.arrayBuffer());
-    await sitzungLoeschen();
-    await oeffne(datei.name.replace(/\.(jpe?g|png|webp)$/i, ".pdf"), roh);
-  } catch (e) { meldeFehler(e); } finally { warten(false); }
+    return await oeffne(datei.name.replace(/\.(jpe?g|png|webp)$/i, ".pdf"), roh);
+  } catch (e) { meldeFehler(e); return false; } finally { warten(false); }
 }
 // Ein Foto wird zu einer A4-Seite
 async function fotoZuPdf(datei) {
-  const b = await createImageBitmap(datei, { imageOrientation: "from-image" });
+  const b = await createImageBitmap(datei, { imageOrientation: "from-image" }).catch(() => { throw new Hinweis("nicht_passend"); });          // zum Beispiel HEIC vom iPhone
   const k = Math.min(1, 2480 / Math.max(b.width, b.height)), c = leinwand(b.width * k, b.height * k), g = c.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
   const { PDFDocument } = await pdfSchreiber(), d = await PDFDocument.create(), i = await d.embedJpg(datenUrlZuBytes(c.toDataURL("image/jpeg", .9)));
@@ -126,13 +96,14 @@ async function kennwortFragen(falsch) {
   });
 }
 
+// Ergebnis: true, sobald das PDF zu sehen ist
 async function oeffne(name, bytes, vorher = null) {
   let doc, passwort, falsch = false;
   for (;;) {
     try { doc = await pdfOeffnen(bytes, { passwort }); break; }
     catch (e) {
-      if (e && e.name === "PasswordException") { warten(false); passwort = await kennwortFragen(falsch); falsch = true; if (passwort === undefined) return; warten(true); continue; }
-      console.error(e); melde(t("f_pdf_kaputt", { name }), { fehler: true, dauer: 9000 }); return;
+      if (e && e.name === "PasswordException") { warten(false); passwort = await kennwortFragen(falsch); falsch = true; if (passwort === undefined) return false; warten(true); continue; }
+      console.error(e); melde(t("f_pdf_kaputt", { name }), { fehler: true, dauer: 9000 }); return false;
     }
   }
   const lauf = ++z.laufend, seiten = [];
@@ -141,7 +112,8 @@ async function oeffne(name, bytes, vorher = null) {
     seiten.push({ nr: i, seite: p, ansicht: v, b: v.width, h: v.height, dreh: p.rotate || 0 });
   }
   const angaben = await doc.getMetadata().catch(() => null);
-  if (lauf !== z.laufend) { doc.loadingTask.destroy(); return; }          // inzwischen wurde ein anderes PDF geöffnet
+  if (!vorher) await sitzungLoeschen();          // erst jetzt: Lässt sich eine Datei nicht öffnen, bleibt die angefangene Arbeit erhalten
+  if (lauf !== z.laufend) { doc.loadingTask.destroy(); return true; }          // inzwischen wurde ein anderes PDF geöffnet
   if (z.doc) { z.seiten.forEach((s) => s.auftrag && s.auftrag.cancel()); z.doc.loadingTask.destroy(); }
   Object.assign(z, { name, bytes, doc, passwort, seiten, objekte: [], gewaehlt: null, modus: null, schreibt: null, stellen: [], stelle: -1, gesichert: true, passend: true });
   z.gesperrt = !!(angaben && angaben.info && angaben.info.EncryptFilterName);
@@ -153,6 +125,7 @@ async function oeffne(name, bytes, vorher = null) {
   buehne.scrollTop = 0;
   if (!vorher) angebotWieZuletzt();
   findeStellen(z.seiten).then((s) => { if (lauf === z.laufend) { z.stellen = s; z.stelle = s.length ? s.findIndex((x) => x.wert === Math.max(...s.map((y) => y.wert))) - 1 : -1; lotseZeigen(); } }).catch((e) => console.warn(e));
+  return true;
 }
 
 /* ================= Seiten zeichnen ================= */
@@ -238,17 +211,16 @@ buehne.addEventListener("touchmove", (e) => {
 const kneifenEnde = () => { if (!kneifen) return; const k = kneifen; kneifen = null; stapel.style.transform = ""; stapel.style.transformOrigin = ""; if (Math.abs(k.faktor - 1) > .02) { z.passend = false; setzeZoom(z.zoom * k.faktor, k); } };
 buehne.addEventListener("touchend", (e) => { if (e.touches.length < 2) kneifenEnde(); });
 buehne.addEventListener("touchcancel", kneifenEnde);
-new ResizeObserver(verzoegert(() => { if (z.doc && z.passend && !z.schreibt) { setzeZoom(passenderZoom()); } }, 160)).observe(buehne);
+new ResizeObserver(verzoegert(() => { if (!z.doc || z.schreibt) return; if (z.passend) setzeZoom(passenderZoom()); lotseZeigen(); auswahlPlatz(); }, 160)).observe(buehne);          // auch beim Auf- und Zuklappen
 
 /* ================= Kopf, Lotse, Leisten ================= */
 function kopfArbeit() {
   const fertig = [
-    h("button.knopf.rahmenlos.quadrat", { type: "button", id: "rueck", disabled: true, onclick: () => blaettere(-1), dataset: { tTitel: "rueck" } }, symbol("rueck")),
+    h("button.knopf.rahmenlos.quadrat", { type: "button", id: "rueck", disabled: true, onclick: () => blaettere(-1), dataset: { tTitel: "rueckgaengig" } }, symbol("rueck")),
     h("button.knopf.rahmenlos.quadrat", { type: "button", id: "wieder", disabled: true, onclick: () => blaettere(1), dataset: { tTitel: "wieder" } }, symbol("wieder")),
     h("button.knopf.eng.nurgross", { type: "button", id: "anderes", onclick: () => dateienWaehlen() }, t("anderes")),
-    h("button.knopf.haupt.eng", { type: "button", id: "speichern", onclick: () => speichern("laden") }, symbol("sichern"), t("speichern"))
+    h("button.knopf.haupt.eng", { type: "button", id: "speichern", onclick: () => speichern() }, symbol("sichern"), t("speichern"))
   ];
-  if (kannTeilen(new File([new Uint8Array(4)], "x.pdf", { type: "application/pdf" }))) fertig.push(h("button.knopf.haupt.eng", { type: "button", id: "senden", onclick: () => speichern("teilen") }, symbol("senden"), h("span.wort", {}, t("senden"))));
   const k = kopfzeile({ titel: "titel", aktionen: fertig });
   const titel = $(".titel", k); delete titel.dataset.t; titel.textContent = z.name; titel.title = z.name;
   $(".heim", k).addEventListener("click", async (e) => { if (!z.gesichert && z.objekte.length) { e.preventDefault(); await sitzungMerken.sofort(); location.href = WURZEL.href; } });
@@ -260,25 +232,21 @@ function knoepfeStand() { const r = $("#rueck"), w = $("#wieder"); if (r) r.disa
 const aktuelleSeite = () => { const r = buehne.getBoundingClientRect(); return seiteBei(r.left + r.width / 2, r.top + r.height * .4); };
 function lotseZeigen() {
   if (z.modus) {
-    lotse.replaceChildren(h("div.schwebe.anweisung", { id: "anweisung" }, h("span", {}, t(z.modus.werkzeug === "text" && !z.modus.text ? "texte_hinweis" : "setzen")), h("button", { type: "button", onclick: () => setzeModus(null) }, t("abbrechen"))));
+    // Haken setzt man oft mehrere hintereinander; sobald einer sitzt, heißt der Knopf „Fertig“
+    lotse.replaceChildren(h("div.schwebe.anweisung", { id: "anweisung" }, h("span", {}, t(z.modus.werkzeug === "text" && !z.modus.text ? "texte_hinweis" : "setzen")), h("button", { type: "button", onclick: () => setzeModus(null) }, t(z.modus.gesetzt ? "fertig" : "abbrechen"))));
     return;
   }
   if (istBeispiel && !z.objekte.length) { lotse.replaceChildren(h("div.schwebe.anweisung", { id: "tipp" }, t("beispiel_tipp"))); return; }
-  const m = z.seiten.length, n = m ? aktuelleSeite().nr : 1;
-  const teile = [];
-  if (m > 1) teile.push(h("div.schwebe", {},
-    h("button", { type: "button", disabled: n <= 1, onclick: () => zuSeite(n - 1), "aria-label": t("vorige"), title: t("vorige") }, symbol("zurueck")),
-    h("span.zahl", { id: "seitenzahl" }, t("seite", { n, m })),
-    h("button", { type: "button", disabled: n >= m, onclick: () => zuSeite(n + 1), "aria-label": t("naechste"), title: t("naechste") }, symbol("vor"))));
+  const m = z.seiten.length, n = m ? aktuelleSeite().nr : 1, teile = [];
+  const knopf = (id, zeichen, tun, aus) => h("button", { type: "button", id, disabled: aus, onclick: tun, "aria-label": t(id), title: t(id) }, symbol(zeichen));
+  if (m > 1) teile.push(h("div.schwebe", {}, knopf("vorige", "zurueck", () => zuSeite(n - 1), n <= 1), h("span.zahl", { id: "seitenzahl" }, t("seite", { n, m })), knopf("naechste", "vor", () => zuSeite(n + 1), n >= m)));
   if (z.stellen.length) {
     const i = (z.stelle + 1 + z.stellen.length) % z.stellen.length;
     teile.push(h("div.schwebe", {}, h("button", { type: "button", id: "zurstelle", onclick: () => springe(i) }, symbol("stift"), t("stelle", { n: z.stellen[i].nr }))));
   } else if (m > 2 && n < m) teile.push(h("div.schwebe", {}, h("button", { type: "button", id: "zurletzten", onclick: () => zuSeite(m) }, t("letzte_seite"))));
-  if (innerWidth >= 900) teile.push(h("div.schwebe", {},
-    h("button", { type: "button", onclick: () => { z.passend = false; setzeZoom(z.zoom / 1.2); }, "aria-label": t("raus"), title: t("raus") }, symbol("minus")),
-    h("button.zahl", { type: "button", onclick: () => { z.passend = true; setzeZoom(passenderZoom()); }, title: t("passend") }, Math.round(z.zoom * 100 * 72 / 96) + " %"),
-    h("button", { type: "button", onclick: () => { z.passend = false; setzeZoom(z.zoom * 1.2); }, "aria-label": t("rein"), title: t("rein") }, symbol("plus"))));
-  lotse.replaceChildren(...teile);
+  const zoome = (f) => { z.passend = !f; setzeZoom(f ? z.zoom * f : passenderZoom()); };
+  if (innerWidth >= 900) teile.push(h("div.schwebe", {}, knopf("raus", "minus", () => zoome(1 / 1.2)), h("button.zahl", { type: "button", id: "passend", onclick: () => zoome(0), title: t("passend") }, Math.round(z.zoom * 100 * 72 / 96) + " %"), knopf("rein", "plus", () => zoome(1.2))));
+  tausche(lotse, teile);
 }
 let letzteNr = 0;
 buehne.addEventListener("scroll", () => { if (z.modus || !z.seiten.length) return; const n = aktuelleSeite().nr; if (n !== letzteNr) { letzteNr = n; lotseZeigen(); } }, { passive: true });
@@ -303,7 +271,7 @@ function baueLeiste() {
 }
 function werkzeugWaehlen(w) {
   if (z.modus && z.modus.werkzeug === w) { setzeModus(null); return; }
-  if (w === "hand") { vonHand(); return; }
+  if (w === "hand") { setzeModus(null); handUnterschrift().catch(meldeFehler); return; }
   setzeModus({ werkzeug: w, text: w === "datum" ? datumsText(0) : "" });
 }
 function setzeModus(m) {
@@ -324,7 +292,8 @@ function auswahlZeigen() {
     const alle = [...new Set([...z.bausteine, ...feste])].slice(0, 14);
     if (alle.length) {
       auswahl.hidden = false; auswahl.setAttribute("aria-label", t("text"));
-      auswahl.replaceChildren(...["", ...alle].map((x) => h("button.marke", { type: "button", "aria-pressed": String(z.modus.text === x), title: x, onclick: () => { z.modus.text = x; auswahlZeigen(); lotseZeigen(); } }, x ? x.replace(/\n/g, ", ") : t("neuer_text"))));
+      auswahl.classList.remove("oben");
+      tausche(auswahl, ["", ...alle].map((x, i) => h("button.marke", { type: "button", id: "baustein-" + i, "aria-pressed": String(z.modus.text === x), title: x, onclick: () => { z.modus.text = x; auswahlZeigen(); lotseZeigen(); } }, x ? x.replace(/\n/g, ", ") : t("neuer_text"))));
       return;
     }
   }
@@ -332,7 +301,7 @@ function auswahlZeigen() {
   const tat = (id, name, zeichen, tun, klasse = "") => h("button.tat" + klasse, { type: "button", id: "tat-" + id, onclick: tun }, typeof zeichen === "string" ? symbol(zeichen) : zeichen, h("span", {}, t(name)));
   const andere = o.farbe === "blau" ? "schwarz" : "blau";
   auswahl.hidden = false; auswahl.setAttribute("aria-label", t("auswahl"));
-  auswahl.replaceChildren(...[
+  tausche(auswahl,
     o.art === "text" ? tat("aendern", "aendern", "stift", () => textBeginnen(o)) : null,
     tat("kleiner", "kleiner", "minus", () => skaliere(o, 1 / 1.12)),
     tat("groesser", "groesser", "plus", () => skaliere(o, 1.12)),
@@ -342,8 +311,14 @@ function auswahlZeigen() {
     z.seiten.length > 1 ? tat("alle", "alle_seiten", "seiten", () => aufAlleSeiten(o)) : null,
     gruppe(o).length > 1 ? tat("loesen", "loesen", "loesen", () => { for (const m of gruppe(o)) { delete m.gruppe; m.el.classList.remove("dabei"); } festhalten(); auswahlZeigen(); }) : null,
     tat("kopie", "kopie", "kopie", () => { const g = kenn(); let n; for (const m of gruppe(o)) { const k = { ...pur(m), id: kenn(), x: m.x + 14, y: m.y + 14 }; if (m.gruppe) k.gruppe = g; z.objekte.push(k); baueObjekt(k); if (m === o) n = k; } waehle(n); festhalten(); }),
-    tat("loeschen", "loeschen", "korb", () => entferne(o), ".gefahr")
-  ].filter(Boolean));
+    tat("loeschen", "loeschen", "korb", () => entferne(o), ".gefahr"));
+  auswahlPlatz();
+}
+// Verdeckt die Leiste den Eintrag, um den es geht, wechselt sie nach oben
+function auswahlPlatz() {
+  auswahl.classList.remove("oben"); const o = z.gewaehlt; if (auswahl.hidden || !o || !o.el) return;
+  const a = auswahl.getBoundingClientRect(), k = gruppe(o).map((m) => m.el.getBoundingClientRect());
+  auswahl.classList.toggle("oben", k.some((r) => r.bottom > a.top - 6 && r.top < a.bottom && r.right > a.left && r.left < a.right));
 }
 
 /* ================= Einträge ================= */
@@ -351,11 +326,10 @@ function datumsText(form) {
   const d = new Date(), zz = (n) => String(n).padStart(2, "0"), kurz = `${zz(d.getDate())}.${zz(d.getMonth() + 1)}.${d.getFullYear()}`;
   return form === 0 ? `${z.ort}, ${kurz}` : form === 1 ? kurz : `${d.getDate()} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][d.getMonth()]} ${d.getFullYear()}`;
 }
-const KREUZ = [[[.1, .1], [.9, .9]], [[.9, .1], [.1, .9]]], HAKEN = [[[.06, .54], [.36, .86], [.95, .1]]];
 function hakenBild(o) {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   s.setAttribute("viewBox", "0 0 1 1"); s.setAttribute("preserveAspectRatio", "none");
-  s.innerHTML = `<path d="${(o.form === "kreuz" ? KREUZ : HAKEN).map((l) => "M" + l.map((p) => p.join(",")).join("L")).join("")}" fill="none" stroke="${o.farbe === "blau" ? BLAU : SCHWARZ}" stroke-width=".13" stroke-linecap="round" stroke-linejoin="round"/>`;
+  s.innerHTML = `<path d="${(ZEICHEN[o.form] || ZEICHEN.haken).map((l) => "M" + l.map((p) => p.join(",")).join("L")).join("")}" fill="none" stroke="${o.farbe === "blau" ? BLAU : SCHWARZ}" stroke-width=".13" stroke-linecap="round" stroke-linejoin="round"/>`;
   return s;
 }
 const bildQuelle = async (o) => { const b = z.bilder[o.bild]; return b ? (o.farbe === "blau" ? einfaerben(b.url, BLAU) : b.url) : ""; };
@@ -457,8 +431,10 @@ function geistBewegen(e, s) {
 }
 function seiteGeklickt(e, s) {
   if (!z.modus) { waehle(null); return; }
-  const r = s.ebene.getBoundingClientRect(), px = (e.clientX - r.left) / z.zoom, py = (e.clientY - r.top) / z.zoom, modus = z.modus;
-  let letztes = null;
+  const r = s.ebene.getBoundingClientRect(); setzeHier(s, (e.clientX - r.left) / z.zoom, (e.clientY - r.top) / z.zoom);
+}
+function setzeHier(s, px, py) {
+  const modus = z.modus; let letztes = null;
   for (const p of plan(modus)) {
     const o = { id: kenn(), nr: s.nr, farbe: "schwarz", ...p, x: px + p.x, y: py + p.y };
     if (o.art !== "text" && o.b > s.b * .9) { const f = s.b * .9 / o.b; o.b *= f; o.h *= f; }
@@ -466,7 +442,7 @@ function seiteGeklickt(e, s) {
     if (o.art === "bild") { o.el.classList.add("frisch"); const el = o.el; setTimeout(() => el.classList.remove("frisch"), 400); }
   }
   if (modus.werkzeug !== "text" && modus.werkzeug !== "haken" && navigator.vibrate) { try { navigator.vibrate(12); } catch { /* egal */ } }
-  if (modus.werkzeug === "haken") { festhalten(); const g = $("#geist"); if (g) g.remove(); return; }         // mehrere Haken hintereinander setzen
+  if (modus.werkzeug === "haken") { modus.gesetzt = true; festhalten(); lotseZeigen(); const g = $("#geist"); if (g) g.remove(); return; }         // mehrere Haken hintereinander setzen
   setzeModus(null); waehle(letztes); festhalten();
   if (modus.werkzeug === "text" && !letztes.text) textBeginnen(letztes);
 }
@@ -493,7 +469,7 @@ function greife(e, o) {
   };
   const los = () => {
     el.removeEventListener("pointermove", zieh); el.removeEventListener("pointerup", los); el.removeEventListener("pointercancel", los);
-    if (bewegt) { o._gezogen = true; setTimeout(() => { o._gezogen = false; }, 60); if (amGriff) gruppe(o).forEach(merkeGroesse); festhalten(); }
+    if (bewegt) { o._gezogen = true; setTimeout(() => { o._gezogen = false; }, 60); if (amGriff) gruppe(o).forEach(merkeGroesse); festhalten(); auswahlPlatz(); }
   };
   el.addEventListener("pointermove", zieh); el.addEventListener("pointerup", los); el.addEventListener("pointercancel", los);
 }
@@ -502,17 +478,20 @@ function greife(e, o) {
 function textBeginnen(o) {
   if (z.schreibt === o) return;
   if (z.gewaehlt !== o) waehle(o, true);
-  z.schreibt = o; delete o.datum;
+  z.schreibt = o; const vorher = o.text;
   const f = o.el.querySelector(".schrift");
   o.el.classList.add("schreibt"); document.body.classList.add("tippt");
   try { f.contentEditable = "plaintext-only"; } catch { f.contentEditable = "true"; }
-  f.oninput = () => { o.text = f.innerText.replace(/\u00a0/g, " ").replace(/\n$/, ""); };
+  f.oninput = () => { o.text = f.innerText.replace(/\u00a0/g, " ").replace(/\n$/, ""); if (o.text !== vorher) delete o.datum; };          // ein geändertes Datum ist gewöhnlicher Text
   f.onpaste = f.contentEditable === "true" ? (e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); } : null;
   f.onblur = () => textBeenden();
   f.focus({ preventScroll: true });
   const w = getSelection(), r = document.createRange(); r.selectNodeContents(f); r.collapse(false); w.removeAllRanges(); w.addRange(r);
   auswahlZeigen();
-  setTimeout(() => { if (z.schreibt === o) o.el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 320);     // Bildschirmtastatur abwarten
+  setTimeout(() => {          // Bildschirmtastatur abwarten, dann muss der Text noch frei zu sehen sein
+    if (z.schreibt !== o) return; const r = o.el.getBoundingClientRect(), b = buehne.getBoundingClientRect();
+    if (r.top < b.top + 50 || r.bottom > b.bottom - 120) o.el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, 320);
 }
 function textBeenden() {
   const o = z.schreibt; if (!o) return;
@@ -522,52 +501,19 @@ function textBeenden() {
   f.contentEditable = "false"; f.textContent = o.text;
   o.el.classList.remove("schreibt"); document.body.classList.remove("tippt");
   if (!o.text) { entferne(o); return; }
-  if (o.text.length > 2) { z.bausteine = [o.text, ...z.bausteine.filter((x) => x !== o.text)].slice(0, 12); werte.setze("bausteine", z.bausteine); }
+  if (o.text.length > 2 && o.datum === undefined && !/^[\d\s.,:/-]+$/.test(o.text)) {          // zum Wiederverwenden merken; Daten und bloße Zahlen lohnen nicht
+    z.bausteine = [o.text, ...z.bausteine.filter((x) => x !== o.text)].slice(0, 12); werte.setze("bausteine", z.bausteine);
+  }
   fehlendeZeichen(o.text).then((f2) => { if (f2.length) melde(t("schriftzeichen", { z: f2.join(" ") })); }).catch(() => {});
   festhalten();
 }
 
 /* ---------- Von Hand unterschreiben ---------- */
-async function vonHand() {
-  setzeModus(null);
-  let striche = [], c, g;
-  const mitte = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const zeichneNeu = (k = devicePixelRatio || 1, ziel = c, zg = g) => {
-    zg.setTransform(1, 0, 0, 1, 0, 0); zg.clearRect(0, 0, ziel.width, ziel.height); zg.strokeStyle = zg.fillStyle = "#14131a"; zg.lineCap = zg.lineJoin = "round";
-    for (const s of striche) {
-      if (s.length === 1) { zg.beginPath(); zg.arc(s[0].x * k, s[0].y * k, 1.5 * k, 0, 7); zg.fill(); continue; }
-      for (let i = 1; i < s.length; i++) {          // weiche Bögen von Mitte zu Mitte
-        const a = i > 1 ? mitte(s[i - 2], s[i - 1]) : s[0], e = i === s.length - 1 ? s[i] : mitte(s[i - 1], s[i]);
-        zg.beginPath(); zg.lineWidth = s[i].d * k; zg.moveTo(a.x * k, a.y * k); zg.quadraticCurveTo(s[i - 1].x * k, s[i - 1].y * k, e.x * k, e.y * k); zg.stroke();
-      }
-    }
-  };
-  const merken = h("input", { type: "checkbox" });
-  const fertig = await fenster((zu) => {
-    c = h("canvas.brett", { "aria-label": t("hand_titel") }); g = c.getContext("2d");
-    let an = null;
-    const punkt = (e) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, z: e.timeStamp }; };
-    c.addEventListener("pointerdown", (e) => { e.preventDefault(); c.setPointerCapture(e.pointerId); an = [{ ...punkt(e), d: 2.6 }]; striche.push(an); zeichneNeu(); });
-    c.addEventListener("pointermove", (e) => {
-      if (!an) return;
-      for (const m of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) {
-        const p = punkt(m), v = an[an.length - 1], w = Math.hypot(p.x - v.x, p.y - v.y); if (w < 1.2) continue;
-        const tempo = w / Math.max(1, p.z - v.z); p.d = v.d * .72 + Math.max(1.5, Math.min(3.7, 3.7 - tempo * 1.15)) * .28; an.push(p);      // schnell = dünner, wie mit der Feder
-      }
-      zeichneNeu();
-    });
-    const auf = () => { an = null; }; c.addEventListener("pointerup", auf); c.addEventListener("pointercancel", auf);
-    requestAnimationFrame(() => { const r = c.getBoundingClientRect(), k = devicePixelRatio || 1; c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); });
-    return [h("h2", {}, t("hand_titel")), h("div.brettlinie", {}, c), h("label.haken", {}, merken, t("hand_merken")),
-      h("div.reihe.ende", {}, h("button.knopf", { type: "button", onclick: () => { striche = []; zeichneNeu(); } }, t("hand_leeren")), h("button.knopf", { type: "button", onclick: () => zu(false) }, t("abbrechen")), h("button.knopf.haupt", { type: "button", id: "handfertig", onclick: () => zu(true) }, t("fertig")))];
-  });
-  if (!fertig || !striche.length) return;
-  const k = 3, gross = leinwand(c.width / (devicePixelRatio || 1) * k, c.height / (devicePixelRatio || 1) * k); zeichneNeu(k, gross, gross.getContext("2d"));
-  const zu = zuschneiden(gross, .008); if (!zu) return;
-  const url = zu.toDataURL("image/png"), name = "hand-" + kenn();
-  z.bilder[name] = { url, b: zu.width, h: zu.height };
-  if (merken.checked) { await werte.setze("unterschrift", url); z.bilder.unterschrift = { url, b: zu.width, h: zu.height }; baueLeiste(); setzeModus({ werkzeug: "unterschrift" }); }
-  else setzeModus({ werkzeug: "hand", bild: name });
+async function handUnterschrift() {
+  const u = await vonHand(); if (!u) return;
+  const bild = { url: u.url, b: u.b, h: u.h };
+  if (u.merken) { await werte.setze("unterschrift", u.url); z.bilder.unterschrift = bild; baueLeiste(); setzeModus({ werkzeug: "unterschrift" }); return; }
+  const name = "hand-" + kenn(); z.bilder[name] = bild; setzeModus({ werkzeug: "hand", bild: name });
 }
 
 /* ================= Verlauf und Zwischenspeicher ================= */
@@ -589,10 +535,9 @@ function blaettere(w) {
 const sitzungMerken = verzoegert(async () => {
   if (!z.doc) return;
   const o = JSON.parse(stand()), namen = new Set(o.map((x) => x.bild).filter((b) => b && b.startsWith("hand-")));
-  try {
-    if (z.gemerkt !== z.bytes) { await werte.setze("sitzung_pdf", z.bytes); z.gemerkt = z.bytes; }
-    await werte.setze("sitzung", { name: z.name, objekte: o, bilder: Object.fromEntries([...namen].map((n) => [n, z.bilder[n]])), zeit: Date.now() });
-  } catch (e) { console.warn("Zwischenspeichern nicht möglich", e); }
+  const pdf = z.gemerkt === z.bytes ? null : werte.setze("sitzung_pdf", z.bytes); z.gemerkt = z.bytes;          // beides sofort anstoßen, die Seite kann gleich weg sein
+  await Promise.all([pdf, werte.setze("sitzung", { name: z.name, objekte: o, bilder: Object.fromEntries([...namen].map((n) => [n, z.bilder[n]])), zeit: Date.now() })])
+    .catch((e) => { z.gemerkt = null; console.warn("Zwischenspeichern nicht möglich", e); });
 }, 700);
 async function sitzungLoeschen() { sitzungMerken.weg(); z.gemerkt = null; await werte.loesche("sitzung"); await werte.loesche("sitzung_pdf"); }
 async function sitzungFortsetzen(s) {
@@ -612,115 +557,48 @@ async function angebotWieZuletzt() {
 function springeZu(nr, y) { const s = z.seiten[nr - 1], r = s.el.getBoundingClientRect(), b = buehne.getBoundingClientRect(); rolle(buehne.scrollTop + r.top + y * z.zoom - b.top - b.height * .4); }
 
 /* ================= Speichern ================= */
-const farbwert = (lib, f) => (f === "blau" ? lib.rgb(0x1f / 255, 0x3f / 255, 0x8f / 255) : lib.rgb(.067, .067, .067));
-function enthaelt(bytes, wort) {   // sucht z. B. nach einer digitalen Signatur des Absenders
-  const w = [...wort].map((c) => c.charCodeAt(0));
-  for (let i = bytes.indexOf(w[0]); i !== -1; i = bytes.indexOf(w[0], i + 1)) { let j = 1; while (j < w.length && bytes[i + j] === w[j]) j++; if (j === w.length) return true; }
-  return false;
-}
-async function textAlsBild(o) {   // nur für Zeichen, die die eingebettete Schrift nicht hat
-  const k = 5, zeilen = o.text.split("\n"), f = `${o.gr * k}px "QT Sans", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif`, m = leinwand(4, 4).getContext("2d"); m.font = f;
-  const c = leinwand(Math.max(...zeilen.map((x) => m.measureText(x).width)) + 4 * k, zeilen.length * o.gr * ZEILENHOEHE * k), g = c.getContext("2d");
-  g.font = f; g.fillStyle = o.farbe === "blau" ? BLAU : SCHWARZ; zeilen.forEach((x, i) => g.fillText(x, 0, (GRUNDLINIE + i * ZEILENHOEHE) * o.gr * k));
-  return { url: c.toDataURL("image/png"), b: c.width / k, h: c.height / k };
-}
-export async function baueAusgabe() {
-  const lib = await pdfSchreiber(), { PDFDocument, degrees, pushGraphicsState, popGraphicsState, LineCapStyle } = lib;
-  let aus = null, alsBild = z.gesperrt;
-  if (!alsBild) { try { aus = await PDFDocument.load(z.bytes, { updateMetadata: false, forIncrementalUpdate: enthaelt(z.bytes, "/ByteRange") }); } catch (e) { console.warn("PDF nicht direkt bearbeitbar, speichere als Bild:", e); alsBild = true; } }
-  if (alsBild) aus = await PDFDocument.create();
-  aus.registerFontkit(lib.schriftwerk);
-  let schriftart = null; const eingebettet = new Map();
-  const png = async (url) => { if (!eingebettet.has(url)) eingebettet.set(url, await aus.embedPng(datenUrlZuBytes(url))); return eingebettet.get(url); };
-
-  for (const s of z.seiten) {
-    const meine = z.objekte.filter((o) => o.nr === s.nr && (o.art !== "text" || o.text.trim()));
-    let blatt, lage, dreh = 0;
-    if (alsBild) {
-      const v = s.seite.getViewport({ scale: 200 / 72 }), c = leinwand(v.width, v.height);
-      await s.seite.render({ canvas: c, viewport: v, background: "#ffffff" }).promise;
-      blatt = aus.addPage([s.b, s.h]);
-      blatt.drawImage(await aus.embedJpg(datenUrlZuBytes(c.toDataURL("image/jpeg", .9))), { x: 0, y: 0, width: s.b, height: s.h });
-      c.width = 0; lage = (x, y) => [x, s.h - y];
-    } else {
-      if (!meine.length) continue;
-      blatt = aus.getPage(s.nr - 1);
-      const kx = aus.context;
-      blatt.node.normalize();
-      blatt.node.wrapContentStreams(kx.register(kx.contentStream([pushGraphicsState()])), kx.register(kx.contentStream([popGraphicsState()])));
-      lage = (x, y) => s.ansicht.convertToPdfPoint(x, y); dreh = s.dreh;
-    }
-    for (const o of meine) {
-      if (o.art === "bild") {
-        const [x, y] = lage(o.x, o.y + o.h);
-        blatt.drawImage(await png(await bildQuelle(o)), { x, y, width: o.b, height: o.h, rotate: degrees(dreh) });
-      } else if (o.art === "haken") {
-        for (const l of o.form === "kreuz" ? KREUZ : HAKEN) for (let i = 1; i < l.length; i++) {
-          const [ax, ay] = lage(o.x + l[i - 1][0] * o.b, o.y + l[i - 1][1] * o.h), [bx, by] = lage(o.x + l[i][0] * o.b, o.y + l[i][1] * o.h);
-          blatt.drawLine({ start: { x: ax, y: ay }, end: { x: bx, y: by }, thickness: o.b * .13, color: farbwert(lib, o.farbe), lineCap: LineCapStyle.Round });
-        }
-      } else if ((await fehlendeZeichen(o.text)).length) {
-        const b = await textAlsBild(o), [x, y] = lage(o.x, o.y + b.h);
-        blatt.drawImage(await png(b.url), { x, y, width: b.b, height: b.h, rotate: degrees(dreh) });
-      } else {
-        schriftart ??= await aus.embedFont(await schrift("Regular"), { subset: true });
-        o.text.replace(/\s+$/, "").split("\n").forEach((zeile, i) => {
-          if (!zeile) return;
-          const [x, y] = lage(o.x, o.y + (GRUNDLINIE + i * ZEILENHOEHE) * o.gr);
-          blatt.drawText(zeile, { x, y, size: o.gr, font: schriftart, color: farbwert(lib, o.farbe), rotate: degrees(dreh) });
-        });
-      }
-    }
-  }
-  const bytes = await aus.save({ updateFieldAppearances: false });
-  // Selbstkontrolle: Das Ergebnis muss sich öffnen lassen und gleich viele Seiten haben
-  const probe = await pdfOeffnen(bytes), n = probe.numPages; await probe.loadingTask.destroy();
-  if (n !== z.seiten.length) throw new Error("Seitenzahl stimmt nicht");
-  return { bytes, alsBild };
-}
 const ausgabeName = () => dateiName(z.name.replace(/\.pdf$/i, "").replace(/_signed$/i, "") + "_signed") + ".pdf";
-
-async function speichern(wie) {
+const ausgabe = () => baueAusgabe({ bytes: z.bytes, seiten: z.seiten, objekte: z.objekte, gesperrt: z.gesperrt, bildQuelle });
+let speichert = false;
+async function speichern() {
+  if (speichert) return;          // zweimal gedrückt
   textBeenden(); setzeModus(null);
   if (!z.objekte.length) { melde(t("nichts")); return; }
-  warten(true);
+  speichert = true; warten(true);
   let datei, alsBild;
-  try {
-    let e;
-    try { e = await baueAusgabe(); }
-    catch (f) { if (z.gesperrt) throw f; console.warn("Zweiter Versuch als Bild:", f); z.gesperrt = true; e = await baueAusgabe(); }
-    alsBild = e.alsBild; datei = new File([e.bytes], ausgabeName(), { type: "application/pdf" });
-  } catch (e) { meldeFehler(e); return; } finally { warten(false); }
-  let gesendet = false;
-  if (wie === "teilen") { try { gesendet = await teile(datei); } catch { ladeHerunter(datei, datei.name); } }
-  else ladeHerunter(datei, datei.name);
+  try { const e = await ausgabe(); alsBild = e.alsBild; datei = new File([e.bytes], ausgabeName(), { type: "application/pdf" }); }
+  catch (e) { meldeFehler(e); return; } finally { speichert = false; warten(false); }
+  ladeHerunter(datei, datei.name);
   z.gesichert = true; await sitzungLoeschen();
   await werte.setze("letztes", { seiten: z.seiten.length, b: z.seiten[0].b, h: z.seiten[0].h, objekte: JSON.parse(stand()).filter((o) => (o.art === "bild" && !o.bild.startsWith("hand-")) || o.art === "haken" || o.datum !== undefined) });
   waehle(null);
-  await fenster((zu) => h("div.erledigt", {},
-    h("h2", {}, wie === "teilen" ? (gesendet ? t("gesendet") : datei.name) : t("gespeichert")),
-    h("p.dateiname", {}, datei.name),
-    wie === "teilen" ? null : h("p.leise", {}, t("wo") + " " + t("wie")),
-    alsBild ? h("p.karte.hinweis.klein", {}, t("als_bild")) : null,
-    h("div.stapelknoepfe", {},
-      z.reihe.length ? h("button.knopf.haupt.breit", { type: "button", id: "naechstes", onclick: () => { zu(); const [n, ...r] = z.reihe; z.reihe = r; dateiOeffnen(n); } }, t("naechstes", { n: z.reihe.length })) : null,
-      kannTeilen(datei) && !gesendet ? h("button.knopf.breit" + (z.reihe.length ? "" : ".haupt"), { type: "button", onclick: async () => { try { if (await teile(datei)) zu(); } catch (e) { meldeFehler(e); } } }, symbol("senden"), t("senden")) : null,
-      wie === "teilen" ? h("button.knopf.breit", { type: "button", onclick: () => ladeHerunter(datei, datei.name) }, symbol("sichern"), t("speichern")) : null,
-      h("button.knopf.breit", { type: "button", onclick: () => { zu(); dateienWaehlen(); } }, t("anderes")),
-      h("button.knopf.breit.rahmenlos", { type: "button", id: "weiterbearbeiten", onclick: () => zu() }, t("weiter_bearbeiten")))));
+  const sende = async (zu) => { try { if (await teile(datei)) zu(); } catch (e) { meldeFehler(e); } }, naechstes = (zu) => { zu(); naechsteOeffnen(); };
+  await fenster((zu) => {
+    const wege = [          // der erste ist der naheliegende
+      kannTeilen(datei) ? h("button.knopf.breit", { type: "button", id: "senden", onclick: () => sende(zu) }, symbol("senden"), t("senden")) : null,
+      z.reihe.length ? h("button.knopf.breit", { type: "button", id: "naechstes", onclick: () => naechstes(zu) }, t("naechstes", { n: z.reihe.length })) : null,
+      h("button.knopf.breit", { type: "button", onclick: () => { zu(); dateienWaehlen(); } }, t("anderes"))].filter(Boolean);
+    if (wege.length > 1) wege[0].classList.add("haupt");
+    return h("div.erledigt", {}, h("h2", {}, t("gespeichert")), h("p.dateiname", {}, datei.name), h("p.leise", {}, t("wo") + " " + t("wie")), alsBild ? h("p.karte.hinweis.klein", {}, t("als_bild")) : null,
+      h("div.stapelknoepfe", {}, wege, h("button.knopf.breit.rahmenlos", { type: "button", id: "weiterbearbeiten", onclick: () => zu() }, t("weiter_bearbeiten"))));
+  });
 }
 
 /* ================= Tastatur, Ziehen, Einfügen, Teilen ================= */
+const taste = (e) => (/^[a-z]$/i.test(e.key) ? e.key : e.code.replace(/^Key/, "")).toLowerCase();          // auch bei koreanischer Tastaturbelegung
 document.addEventListener("keydown", (e) => {
   if (!z.doc || document.querySelector("dialog[open]")) return;
   const tippt = z.schreibt || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName), strg = e.ctrlKey || e.metaKey;
   if (e.key === "Escape") { if (z.schreibt) textBeenden(); else if (z.modus) setzeModus(null); else waehle(null); return; }
-  if (strg && e.key.toLowerCase() === "s") { e.preventDefault(); speichern("laden"); return; }
+  if (strg && taste(e) === "s") { e.preventDefault(); speichern(); return; }
   if (tippt) return;
-  if (strg && e.key.toLowerCase() === "z") { e.preventDefault(); blaettere(e.shiftKey ? 1 : -1); return; }
-  if (strg && e.key.toLowerCase() === "y") { e.preventDefault(); blaettere(1); return; }
+  if (strg && taste(e) === "z") { e.preventDefault(); blaettere(e.shiftKey ? 1 : -1); return; }
+  if (strg && taste(e) === "y") { e.preventDefault(); blaettere(1); return; }
   if (strg && (e.key === "+" || e.key === "=" || e.key === "-")) { e.preventDefault(); z.passend = false; setzeZoom(z.zoom * (e.key === "-" ? 1 / 1.2 : 1.2)); return; }
   if (strg && e.key === "0") { e.preventDefault(); z.passend = true; setzeZoom(passenderZoom()); return; }
+  if (z.modus && e.key === "Enter" && e.target === buehne) {          // ohne Maus: in die Mitte der sichtbaren Seite setzen, danach mit den Pfeiltasten verschieben
+    e.preventDefault(); const s = aktuelleSeite(), r = s.el.getBoundingClientRect(), b = buehne.getBoundingClientRect(); setzeHier(s, s.b / 2, Math.max(20, Math.min(s.h - 20, (b.top + b.height / 2 - r.top) / z.zoom))); return;
+  }
   const o = z.gewaehlt; if (!o) return;
   if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); entferne(o); return; }
   if (e.key === "Enter" && o.art === "text" && e.target === o.el) { e.preventDefault(); textBeginnen(o); return; }
@@ -736,7 +614,8 @@ addEventListener("dragleave", (e) => { if (hatDateien(e) && --ziehTiefe <= 0) { 
 addEventListener("drop", async (e) => { if (!hatDateien(e)) return; e.preventDefault(); ziehTiefe = 0; document.body.classList.remove("zieht"); const d = [...e.dataTransfer.files]; if (await darfWechseln()) dateienOeffnen(d); });
 addEventListener("paste", async (e) => { if (z.schreibt || !e.clipboardData || !e.clipboardData.files.length) return; const d = [...e.clipboardData.files]; e.preventDefault(); if (await darfWechseln()) dateienOeffnen(d); });
 addEventListener("beforeunload", (e) => { if (!z.gesichert && z.objekte.length && sitzungMerken.offen()) { sitzungMerken.sofort(); e.preventDefault(); } });
-addEventListener("pagehide", () => { if (sitzungMerken.offen()) sitzungMerken.sofort(); });
+const sofortMerken = () => { if (sitzungMerken.offen()) sitzungMerken.sofort(); };
+addEventListener("pagehide", sofortMerken); addEventListener("visibilitychange", () => { if (document.hidden) sofortMerken(); });          // am Handy endet eine Seite oft ohne Vorwarnung
 
 // Aus einer anderen App geteilt (Android) oder per „Öffnen mit“ (PC)
 async function geteilteDateien() {
@@ -756,17 +635,17 @@ async function bilderLaden() {
   }
 }
 beiSprachwechsel(() => { if (z.doc) { kopfArbeit(); baueLeiste(); lotseZeigen(); auswahlZeigen(); } else zeigeStart(); });
-const bereit = (async () => {
-  await vorbereiten();
+async function vorgabenLaden() {
   await bilderLaden();
   z.groessen = { ...VORGABE, ...(await werte.hole("groessen", {})) };
-  z.bausteine = await werte.hole("bausteine", []);
-  z.ort = await werte.hole("ort", "Wien");
-  z.firma = await werte.hole("firma");
-  uebersetze(); await zeigeStart();
+  z.bausteine = await werte.hole("bausteine", []); z.ort = await werte.hole("ort", "Wien"); z.firma = await werte.hole("firma");
+}
+beiRueckkehr(async () => { await vorgabenLaden(); if (z.doc) baueLeiste(); else await zeigeStart(); });          // zum Beispiel aus den Einstellungen, mit neuem Stempel
+const bereit = (async () => {
+  await vorbereiten(); await vorgabenLaden(); uebersetze(); await zeigeStart();
   document.body.dataset.bereit = "1";
 })();
-bereit.then(async () => { const d = await geteilteDateien(); if (d.length) dateienOeffnen(d); dienstStarten(); dauerhaftBehalten(); }).catch(meldeFehler);
+bereit.then(async () => { dienstStarten(); dauerhaftBehalten(); const d = await geteilteDateien(); if (d.length && await darfWechseln()) await dateienOeffnen(d); }).catch(meldeFehler);
 
 // Zugang für die automatische Prüfung (tests/)
-window.__werkzeug = { z, baueAusgabe, setzeZoom, dateienOeffnen };
+window.__werkzeug = { z, ausgabe, setzeZoom, dateienOeffnen };

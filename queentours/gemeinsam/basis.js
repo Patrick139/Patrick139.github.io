@@ -1,6 +1,8 @@
 // Gemeinsame Grundlagen der Queen-Tours-Werkzeuge: Sprache, Kopfzeile, Meldungen, Fenster, Dateien.
 // Alles läuft im Browser. Es gibt keinen Server, an den etwas geschickt wird.
 
+import texte from "./texte.js";
+
 export const WURZEL = new URL("../", import.meta.url);
 
 /* ---------- kleine Helfer ---------- */
@@ -24,7 +26,12 @@ export function h(kurz, eigenschaften, ...kinder) {
   return el;
 }
 
-export const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+// Tauscht den Inhalt aus. Wer mit der Tastatur auf einem Knopf mit Kennung stand, steht danach wieder dort.
+export function tausche(ziel, ...kinder) {
+  const wo = ziel.contains(document.activeElement) ? document.activeElement.id : "";
+  ziel.replaceChildren(...kinder.flat(Infinity).filter((x) => x !== undefined && x !== null && x !== false));
+  const da = wo && document.getElementById(wo); if (da && !da.disabled) da.focus({ preventScroll: true });
+}
 export function verzoegert(fn, ms) {
   let uhr = null;
   const f = (...a) => { clearTimeout(uhr); uhr = setTimeout(() => { uhr = null; fn(...a); }, ms); };
@@ -112,13 +119,9 @@ function ersteSprache() {
 }
 let aktuelleSprache = ersteSprache();
 export const sprache = () => aktuelleSprache;
-const buch = {
-  ko: { einstellungen: "설정", start: "처음으로", abbrechen: "취소", fertig: "완료", schliessen: "닫기", ja: "네", moment: "잠시만요…", neue_fassung: "새 버전이 준비됐어요.", neu_laden: "새로고침", sprache_wechseln: "Deutsch", beispiel_titel: "예시 화면이에요.", beispiel_text: "회사, 고객, 금액은 실제가 아니에요. 마음껏 눌러 보세요.", beispiel_ende: "예시 끝내기", beispiel_ansehen: "예시 먼저 보기", fehler: "문제가 생겼어요: {text}", speicher_fehlt: "이 브라우저 창에서는 저장이 안 돼요. 시크릿 창이면 일반 창에서 열어 주세요.",
-    f_bild_kaputt: "이 이미지를 열 수 없어요.", f_bild_leer: "이미지에서 아무것도 찾지 못했어요. 더 밝게 찍어서 다시 해 보세요.", f_keine_sicherung: "Queen Tours 백업 파일이 아니에요.", f_sicherung_neuer: "더 새로운 버전에서 만든 파일이에요. 먼저 페이지를 새로고침해 주세요." },
-  de: { einstellungen: "Einstellungen", start: "Zur Startseite", abbrechen: "Abbrechen", fertig: "Fertig", schliessen: "Schließen", ja: "Ja", moment: "Einen Moment …", neue_fassung: "Eine neue Fassung ist bereit.", neu_laden: "Neu laden", sprache_wechseln: "한국어", beispiel_titel: "Das ist ein Beispiel.", beispiel_text: "Alles ist erfunden, einfach ausprobieren.", beispiel_ende: "Beenden", beispiel_ansehen: "Beispiel ansehen", fehler: "Das hat nicht geklappt: {text}", speicher_fehlt: "In diesem Fenster kann nichts gespeichert werden. Falls es ein privates Fenster ist: bitte in einem normalen Fenster öffnen.",
-    f_bild_kaputt: "Dieses Bild lässt sich nicht öffnen.", f_bild_leer: "Auf dem Bild ist nichts zu erkennen. Bitte heller fotografieren und nochmals versuchen.", f_keine_sicherung: "Das ist keine Sicherungs- oder Einrichtungsdatei von Queen Tours.", f_sicherung_neuer: "Die Datei stammt aus einer neueren Fassung. Bitte die Seite zuerst neu laden." }
-};
-export function woerter(neu) { for (const s of ["ko", "de"]) Object.assign(buch[s], neu[s] || {}); }
+const buch = { ko: {}, de: {} };
+export function woerter(neu) { for (const [k, [ko, de]] of Object.entries(neu)) { buch.ko[k] = ko; buch.de[k] = de; } }
+woerter(texte);
 export function t(schluessel, werte) {
   let s = buch[aktuelleSprache][schluessel] ?? buch.ko[schluessel] ?? schluessel;
   if (werte) s = s.replace(/\{(\w+)\}/g, (_, n) => (werte[n] ?? ""));
@@ -166,7 +169,8 @@ export function melde(text, { fehler = false, aktion = null, dauer = 5000 } = {}
   if (!ort) document.body.append(ort = h("div", { id: "meldungen", role: "status", "aria-live": "polite" }));
   const zu = () => m.remove();
   const m = h("div.meldung" + (fehler ? ".fehler" : ""), {}, h("span", {}, text), aktion ? h("button", { type: "button", onclick: () => { zu(); aktion.tun(); } }, aktion.name) : null);
-  ort.replaceChildren(m);
+  for (const x of [...ort.children]) if (!x.classList.contains("fehler") || x.textContent === m.textContent) x.remove();          // Neues ersetzt Altes, nur Fehler bleiben ihre Zeit stehen
+  ort.append(m);
   if (dauer) setTimeout(zu, dauer);
   return zu;
 }
@@ -185,15 +189,16 @@ export function warten(an) {
 }
 
 // Öffnet ein Fenster; bauen(zu) liefert den Inhalt, zu(wert) schließt es. Ergebnis: Promise mit dem Wert (Esc: undefined)
-export function fenster(bauen, { klasse = "" } = {}) {
+export function fenster(bauen) {
   return new Promise((fertig) => {
     let wert;
-    const d = h("dialog" + (klasse ? "." + klasse : ""));
-    const zu = (w) => { wert = w; d.close(); };
+    const d = h("dialog"), zu = (w) => { wert = w; d.close(); };
     d.append(h("div.inhalt", {}, bauen(zu, d)));
     d.addEventListener("close", () => { d.remove(); fertig(wert); });
-    d.addEventListener("pointerdown", (e) => { d._aussen = e.target === d; });
-    d.addEventListener("click", (e) => { if (e.target === d && d._aussen) zu(undefined); });
+    if (!$("input, textarea, canvas", d)) {          // Ein Druck neben das Fenster schließt es, außer es steht schon etwas darin, das verloren ginge
+      d.addEventListener("pointerdown", (e) => { d._aussen = e.target === d; });
+      d.addEventListener("click", (e) => { if (e.target === d && d._aussen) zu(undefined); });
+    }
     document.body.append(d);
     d.showModal();
   });
@@ -218,8 +223,8 @@ export function kannTeilen(datei) {
   // Am PC führt „Teilen“ nicht zu Gmail; dort ist Herunterladen der kürzere Weg.
   try { return matchMedia("(pointer: coarse)").matches && !!navigator.canShare && navigator.canShare({ files: [datei] }); } catch { return false; }
 }
-export async function teile(datei) {
-  try { await navigator.share({ files: [datei], title: datei.name }); return true; }
+export async function teile(datei, betreff = datei.name.replace(/\.pdf$/i, "")) {      // Gmail übernimmt den Titel als Betreff
+  try { await navigator.share({ files: [datei], title: betreff }); return true; }
   catch (e) { if (e && e.name === "AbortError") return false; throw e; }
 }
 export function waehleDateien({ accept, mehrere = false }) {
@@ -231,6 +236,15 @@ export function waehleDateien({ accept, mehrere = false }) {
   });
 }
 export const dateiName = (s) => String(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 120) || "Dokument";
+
+/* ---------- Eigenheiten der Browser ---------- */
+// Textfelder wachsen mit dem Text (stil.css, field-sizing). Firefox kann das noch nicht, dort hilft die Seite nach.
+const wachse = (a) => { a.style.height = "auto"; a.style.height = a.scrollHeight + 2 + "px"; };
+const waechstVonSelbst = CSS.supports("field-sizing", "content");
+export const textfelderAnpassen = (wo = document) => { if (!waechstVonSelbst) $$("textarea", wo).forEach(wachse); };
+if (!waechstVonSelbst) addEventListener("input", (e) => { if (e.target.tagName === "TEXTAREA") wachse(e.target); });
+// Die Zurück-Taste holt eine Seite oft so zurück, wie sie verlassen wurde. Dann neu nachsehen, was inzwischen gespeichert ist.
+export const beiRueckkehr = (fn) => addEventListener("pageshow", (e) => { if (e.persisted) Promise.resolve(fn()).catch(meldeFehler); });
 
 /* ---------- ohne Internet und neue Fassungen ---------- */
 export async function dienstStarten() {
