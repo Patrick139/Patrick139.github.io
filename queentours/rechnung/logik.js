@@ -120,7 +120,6 @@ export function pruefe(r, andere = []) {
   if (zeitraum(r)[0] && zeitraum(r)[1] < zeitraum(r)[0]) fehler("zeitraum_verkehrt");
   if (r.faellig && r.datum && r.faellig < r.datum) fehler("faellig_vor_datum");
   if (voll.length && s.brutto <= 0 && r.art !== "storno") hinweis("summe_null");
-  if (!r.steuer || !r.steuer.art) hinweis("steuer_offen");
   if (r.steuer && r.steuer.art === "reverse" && !(r.kunde && r.kunde.uid)) hinweis("uid_fehlt");
   return l;
 }

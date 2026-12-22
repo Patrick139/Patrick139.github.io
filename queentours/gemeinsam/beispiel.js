@@ -7,7 +7,7 @@ import { heute, plusTage, datumText, betrag } from "../rechnung/logik.js";
 const FIRMA = { name: "Sample Travel GmbH", strasse: "Musterstraße 1", plzOrt: "1010 Wien", land: "Austria", uid: "ATU00000000", fn: "FN 000000 a", gericht: "Handelsgericht Wien", email: "office@example.com", web: "" };
 const BANK = { inhaber: FIRMA.name, institut: "Musterbank", iban: "AT61 1904 3002 3457 3201", bic: "MUSTATWW" };      // öffentliches Beispiel der österreichischen Banken
 const PERSON = { id: "p1", name: "Mina Muster", tel: "+43 1 000 0000", email: "mina@example.com" };
-const STEUER = { art: "text", satz: 20, text: "Sample tax note. The tax adviser provides the wording." };
+const STEUER = { art: "", satz: 20, text: "" };
 const KUNDEN = [
   { id: "k1", name: "Sample Tour Co., Ltd.", adresse: "12F, 100 Sample-ro\nJung-gu, Seoul, Korea", tel: "+82 2 000 0000", kurz: "ST" },
   { id: "k2", name: "Example Holidays Inc.", adresse: "5F, 20 Example-daero\nHaeundae-gu, Busan, Korea", tel: "+82 51 000 0000", kurz: "EH" }

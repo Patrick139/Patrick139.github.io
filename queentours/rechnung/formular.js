@@ -22,7 +22,7 @@ function haeufige(sp) {
 // Wo sich ein Hinweis aus „Vor dem Ausstellen“ beheben lässt
 const STELLEN = {
   kunde_fehlt: "#kundeaendern", adresse_fehlt: "#kundeaendern", uid_fehlt: "#kundeaendern", nummer_fehlt: "#f-nummer", nummer_doppelt: "#f-nummer", erste: "#f-nummer", datum_fehlt: "#f-datum",
-  faellig_vor_datum: "#f-faellig", zeitraum_fehlt: "#f-von", zeitraum_verkehrt: "#f-bis", steuer_offen: "#f-steuer", positionen_fehlen: "#p0-text", summe_null: "#p0-preis"
+  faellig_vor_datum: "#f-faellig", zeitraum_fehlt: "#f-von", zeitraum_verkehrt: "#f-bis", positionen_fehlen: "#p0-text", summe_null: "#p0-preis"
 };
 let zuletzt = null;          // zuletzt gezeigter Entwurf; beim Sprachwechsel bleibt offen, was aufgeklappt war
 

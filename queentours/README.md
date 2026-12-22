@@ -58,4 +58,4 @@ Neuer Ordner mit `index.html` und `texte.js` nach dem Muster von `rechnung/`, Ka
 - Jede Nummer gibt es nur einmal. Das Muster steht beim Kunden, zum Beispiel `{JJJJ}-AB-{NN}`.
 - Ausgestellte Rechnungen sind gesperrt. Berichtigungen behalten die Nummer und sind gekennzeichnet, Stornorechnungen bekommen eine eigene.
 - Eine Rechnung kann in mehreren Zahlungen bezahlt werden. Fehlt ein kleiner Betrag, gilt das als Bankspesen und die Rechnung als bezahlt; bei einem größeren wartet das Programm auf den Rest. Beides lässt sich umstellen.
-- Welcher Steuerhinweis auf die Rechnung gehört, legt die Steuerberatung fest. Bis dahin steht keiner darauf, und das Programm weist vor dem Ausstellen darauf hin.
+- Welcher Steuerhinweis auf die Rechnung gehört, legt die Steuerberatung fest. Er wird einmal in den Einstellungen gewählt. Ohne Auswahl druckt das Programm keinen und fragt auch nicht danach.
