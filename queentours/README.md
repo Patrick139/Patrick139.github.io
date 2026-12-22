@@ -24,7 +24,7 @@ Ausgestellte Rechnungen tragen ihre Angaben zusätzlich unsichtbar im PDF und la
 
 ## Beispiel ansehen
 
-https://patrick139.github.io/queentours/?beispiel=ko (oder `=de`) zeigt alles mit erfundenen Daten, ohne dass etwas eingerichtet werden muss. Dafür gibt es eine eigene Ablage (`queentours-beispiel`), echte Daten auf demselben Gerät bleiben unberührt. Die PDFs tragen den Aufdruck SAMPLE. Das Beispiel gilt nur in dem Reiter, in dem es geöffnet wurde, und endet mit „Beispiel beenden“. Firma, Kunden, Rechnungen und Vertrag stehen in `gemeinsam/beispiel.js`.
+https://patrick139.github.io/queentours/?beispiel=ko (oder `=de`) zeigt alles mit erfundenen Daten, ohne dass etwas eingerichtet werden muss. Dafür gibt es eine eigene Ablage (`queentours-beispiel`), echte Daten auf demselben Gerät bleiben unberührt. Die PDFs tragen den Aufdruck SAMPLE. Das Beispiel gilt nur in dem Reiter, in dem es geöffnet wurde, und endet mit „Beenden“. Firma, Kunden, Rechnungen und Vertrag stehen in `gemeinsam/beispiel.js`.
 
 ## Etwas ändern
 

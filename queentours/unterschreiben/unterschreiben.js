@@ -30,7 +30,7 @@ woerter({
     privat: "PDF und Stempel bleiben auf diesem Gerät. Nichts wird ins Internet geschickt.",
     kein_stempel: "Noch kein Stempel hinterlegt", kein_stempel_text: "Stempel und Unterschrift einmal in den Einstellungen hinterlegen.", zu_einstellungen: "Einstellungen öffnen",
     weiter_titel: "Es gibt eine angefangene Arbeit", weiter_text: "{name} – {n} Einträge", weiter: "Weitermachen", verwerfen: "Verwerfen",
-    beides: "Beides", stempel: "Stempel", unterschrift: "Unterschrift", datum: "Datum", text: "Text", haken: "Haken", hand: "Von Hand", leiste: "Werkzeuge",
+    beides: "Beides", stempel: "Stempel", unterschrift: "Unter\u00adschrift", datum: "Datum", text: "Text", haken: "Haken", hand: "Von Hand", leiste: "Werkzeuge",
     setzen: "Auf die Stelle tippen", neuer_text: "Neuer Text", texte_hinweis: "Text wählen oder gleich auf die Stelle tippen",
     kleiner: "Kleiner", groesser: "Größer", schwarz: "Schwarz", blau: "Blau", alle_seiten: "Alle Seiten", kopie: "Kopie", loeschen: "Löschen", form: "Form", loesen: "Trennen", aendern: "Ändern", auswahl: "Ausgewählter Eintrag",
     rueck: "Rückgängig", wieder: "Wiederholen", speichern: "Speichern", senden: "Senden", seite: "{n} / {m}", vorige: "Vorige Seite", naechste: "Nächste Seite", stelle: "Unterschrift: Seite {n}", letzte_seite: "Letzte Seite", raus: "Verkleinern", rein: "Vergrößern", passend: "An Breite anpassen",

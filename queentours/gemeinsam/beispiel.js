@@ -37,6 +37,12 @@ export async function anlegen() {
   await werte.setze("beispiel", true);          // zuletzt, damit ein abgebrochener Aufbau beim nächsten Mal ergänzt wird
 }
 
+// Eine neue Rechnung ist im Beispiel schon ausgefüllt, damit man gleich sieht, was herauskommt.
+export function ausgefuellt(kunde) {
+  const von = plusTage(heute(), 60), { kurz } = KUNDEN.find((k) => k.id === kunde.id) || KUNDEN[0], posten = (text, pax, preis) => ({ text, von: "", bis: "", pax, stay: 1, preis });
+  return { gruppe: `${kurz} ${kurzTag(von)} KE`, von, bis: plusTage(von, 7), positionen: [posten("Tour fee (bus, hotel, meals, entrance fees)", 20, 1150), posten("Single room supplement", 3, 290)] };
+}
+
 // Stempel und Unterschrift werden gezeichnet, damit keine echten Bilder im öffentlichen Verzeichnis liegen.
 async function bilder() {
   await Promise.all([400, 600].map((w) => document.fonts.load(`${w} 40px "QT Sans"`))).catch(() => { /* dann eben mit der Ersatzschrift */ });

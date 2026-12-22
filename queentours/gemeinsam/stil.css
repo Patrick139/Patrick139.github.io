@@ -95,6 +95,16 @@ button { font: inherit; color: inherit; }
 .reihe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .reihe.ende { justify-content: flex-end; }
 
+/* Zum Aufklappen: was man selten braucht */
+.mehr > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; min-height: 44px; padding-right: 28px; position: relative; cursor: pointer; list-style: none; font-weight: 600; border-radius: 6px; }
+.mehr > summary::-webkit-details-marker { display: none; }
+.mehr > summary::after { content: ""; position: absolute; right: 6px; top: calc(50% - 7px); width: 9px; height: 9px; border: solid var(--grau); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.mehr[open] > summary::after { top: calc(50% - 2px); transform: rotate(-135deg); }
+.mehr > summary .leise { font-weight: 400; }
+.karte.mehr { padding-top: 8px; padding-bottom: 8px; }
+.karte.mehr[open] { padding-bottom: 18px; }
+.karte.mehr > summary + * { margin-top: 6px; }
+
 /* Felder */
 .feld { display: grid; gap: 5px; min-width: 0; }
 .feld > span { font-size: .875rem; color: var(--grau); }
