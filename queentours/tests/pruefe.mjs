@@ -291,6 +291,14 @@ const abschnitte = {
   },
   "rechnung: fehlende Angaben": async () => {
     const f = await fenster(), { s } = f; await f.auf("rechnung/"); assert(await s.isVisible(".karte.hinweis a")); await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); await s.click("#ausstellen"); await s.waitForSelector(".pruefliste .fehler"); assert(await s.locator(".pruefliste li").count() >= 2); assert(!(await s.isVisible("#trotzdem"))); await f.zu();
+    // Kein Steuerhinweis gewählt: Das Programm fragt nicht danach, und auf der Rechnung steht keiner. Vor der ersten Rechnung bleibt nur der Hinweis auf die Nummer.
+    const g = await fenster(), q = g.s, j = L.heute().slice(0, 4); await einrichten(g); await auf(q, "s-vorgaben"); await q.selectOption("#v-steuer", ""); await q.waitForTimeout(300);
+    for (const nr of ["08", "09"]) {
+      await q.goto(BASIS + "rechnung/#neu"); await q.reload(); await q.click('[data-kunde="k1"]'); await formular(q); await q.fill("#f-von", "2027-03-01"); await q.fill("#p0-preis", "500");
+      const a = await lade(q, async () => { await q.click("#ausstellen"); if (nr === "08") { await q.waitForSelector("#trotzdem"); assert.equal(await q.locator(".pruefliste li").count(), 1); await q.click("#trotzdem"); } });
+      assert.equal(a.name, `${j}-BT-${nr}.pdf`); assert.doesNotMatch((await lies(q, a.bytes)).seiten[0], /margin|reverse|UStG|Sonderregelung|% VAT/i); await q.click("#zurliste");
+    }
+    await g.zu();
   },
   "rechnung: Zahlungen": async () => {
     const f = await fenster(), { s } = f, j = L.heute().slice(0, 4), nr = j + "-BT-08"; await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); await s.fill("#f-von", "2027-01-10"); await s.fill("#p0-pax", "1"); await s.fill("#p0-preis", "17348"); await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }); await s.click("#zurliste"); const oeffneRechnung = () => s.click(`.zeile[data-nr="${nr}"]`);

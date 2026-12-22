@@ -1,6 +1,6 @@
 // Hält die Werkzeuge auf dem Gerät, damit sie auch ohne Internet laufen, und nimmt geteilte PDFs entgegen.
 // WICHTIG: Nach jeder Änderung an einer Datei „node tests/fassung.mjs“ ausführen. Das trägt eine neue FASSUNG ein; ohne sie sehen die Geräte weiter den alten Stand.
-const FASSUNG = "2026-12-22-3259447752";
+const FASSUNG = "2026-12-22-5c9c1d541b";
 const LAGER = "queentours-" + FASSUNG, NEBEN = "queentours-neben", EINGANG = "queentours-eingang";
 
 const KERN = [
