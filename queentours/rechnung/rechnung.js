@@ -1,6 +1,6 @@
 // Rechnungen schreiben, ausstellen, berichtigen, stornieren und als Liste ausgeben. Alles bleibt im Browser.
-import { $, $$, h, t, woerter, sprache, beiSprachwechsel, kopfzeile, symbol, melde, meldeFehler, warten, fenster, frage, verzoegert, ladeHerunter, kannTeilen, teile, waehleDateien, dateiName, dienstStarten, uebersetze, WURZEL } from "../gemeinsam/basis.js";
-import { werte, kunden, rechnungen, kenn, altdatenUebernehmen, dauerhaftBehalten, sicherungErstellen, speicherFehlt } from "../gemeinsam/daten.js";
+import { $, $$, h, t, woerter, sprache, beiSprachwechsel, kopfzeile, symbol, melde, meldeFehler, warten, fenster, frage, verzoegert, ladeHerunter, kannTeilen, teile, waehleDateien, dateiName, dienstStarten, uebersetze, istBeispiel, WURZEL } from "../gemeinsam/basis.js";
+import { werte, kunden, rechnungen, kenn, vorbereiten, dauerhaftBehalten, sicherungErstellen, speicherFehlt } from "../gemeinsam/daten.js";
 import { leinwand } from "../gemeinsam/bilder.js";
 import { pdfOeffnen, fehlendeZeichen } from "../gemeinsam/pdfwerk.js";
 import { excelDatei } from "../gemeinsam/excel.js";
@@ -16,15 +16,16 @@ woerter({
     excel: "엑셀 목록", einlesen: "PDF에서 불러오기", sicherung: "백업 저장", sicherung_rat: "마지막 백업: {wann}. 인보이스는 이 기기에만 저장돼요.", nie: "없음", sicherung_ok: "백업을 저장했어요. Google Drive에 넣어 두세요.",
     wer: "누구에게 보내는 인보이스예요?", neuer_kunde: "새 고객", zuletzt_am: "최근: {nr}", noch_keine: "아직 없음",
     kunde: "고객", aendern: "고치기", rechnungsdaten: "인보이스 정보", nummer: "인보이스 번호", datum: "발행일", faellig: "지급 기한", rsprache: "인보이스 언어", aussteller: "담당자",
-    reise: "여행", gruppe: "단체 코드", gruppe_platz: "예: AB 270315 KE", von: "여행 시작", bis: "여행 끝", posten: "항목", was: "내용", preis: "단가 (EUR)", posten_dazu: "항목 추가", posten_weg: "항목 삭제", mit_datum: "날짜 넣기", excel_tipp: "엑셀에서 여러 줄을 복사해서 내용 칸에 붙여 넣을 수 있어요 (내용, Pax, Stay, 단가).", eingefuegt: "{n}줄을 넣었어요.",
-    weiteres: "기타", steuer: "세금 문구", steuer_offen: "아직 정하지 않음", steuer_marge: "여행사 마진 과세 (§ 23 UStG)", steuer_reverse: "리버스 차지 (EU 사업자)", steuer_satz: "부가세 별도 (%)", steuer_text: "직접 쓰기", steuer_hilfe: "어떤 문구가 맞는지는 세무사가 정해요. 설정에서 한 번 정하면 계속 적용돼요.", satz: "부가세율 %", bemerkung: "비고", bemerkung_platz: "인보이스에 함께 인쇄돼요", mit_stempel: "도장 넣기", mit_spesen: "‘은행 수수료는 보내는 쪽 부담 (OUR)’ 문구 넣기",
-    gesamt: "합계", vorschau: "미리보기", formular: "편집", ausstellen: "발행하고 PDF 저장", ausstellen_kurz: "발행", entwurf_weg: "작성 중인 인보이스 지우기", entwurf_weg_frage: "작성 중인 인보이스를 지울까요?", wirklich_loeschen: "지우기",
+    reise: "여행", gruppe: "단체 코드", gruppe_platz: "예: AB 270315 KE", von: "여행 시작", bis: "여행 끝", posten: "항목", haeufig: "자주 쓰는 항목", was: "내용", preis: "단가 (EUR)", posten_dazu: "항목 추가", posten_weg: "항목 삭제", mit_datum: "날짜 넣기", excel_tipp: "엑셀에서 여러 줄을 복사해서 내용 칸에 붙여 넣을 수 있어요 (내용, Pax, Stay, 단가).", eingefuegt: "{n}줄을 넣었어요.",
+    weiteres: "기타", weiteres_text: "세금 문구, 비고, 도장", steuer: "세금 문구", steuer_offen: "아직 정하지 않음", steuer_marge: "여행사 마진 과세 (§ 23 UStG)", steuer_reverse: "리버스 차지 (EU 사업자)", steuer_satz: "부가세 별도 (%)", steuer_text: "직접 쓰기", steuer_hilfe: "어떤 문구가 맞는지는 세무사가 정해요. 설정에서 한 번 정하면 계속 적용돼요.", satz: "부가세율 %", bemerkung: "비고", bemerkung_platz: "인보이스에 함께 인쇄돼요", mit_stempel: "도장 넣기", mit_spesen: "‘은행 수수료는 보내는 쪽 부담 (OUR)’ 문구 넣기",
+    gesamt: "합계", vorschau: "미리보기", formular: "고치기", ausstellen: "발행하고 PDF 저장", ausstellen_kurz: "발행", entwurf_weg: "작성 중인 인보이스 지우기", entwurf_weg_frage: "작성 중인 인보이스를 지울까요?", wirklich_loeschen: "지우기",
     pruefen_titel: "발행하기 전에", trotzdem: "그대로 발행하기", zurueck: "돌아가서 고치기",
     p_kunde_fehlt: "고객이 없어요.", p_adresse_fehlt: "고객 주소가 없어요.", p_nummer_fehlt: "인보이스 번호가 없어요.", p_nummer_doppelt: "이 번호는 이미 사용했어요. 번호는 한 번만 쓸 수 있어요.", p_datum_fehlt: "발행일이 없어요.", p_positionen_fehlen: "항목이 없어요.", p_text_fehlt: "내용이 없는 항목이 있어요.", p_preis_fehlt: "단가가 없거나 숫자가 아닌 항목이 있어요.", p_zeitraum_fehlt: "여행 기간이 없어요. 오스트리아 인보이스에는 꼭 들어가야 해요.", p_zeitraum_verkehrt: "여행 끝 날짜가 시작 날짜보다 빨라요.", p_faellig_vor_datum: "지급 기한이 발행일보다 빨라요.", p_summe_null: "합계가 0이거나 마이너스예요.", p_steuer_offen: "세금 문구가 정해지지 않았어요. 세무사에게 한 번 확인하고 설정에서 골라 주세요.", p_uid_fehlt: "리버스 차지에는 고객의 VAT 번호가 필요해요.", p_erste: "이 프로그램에서 이 고객에게 처음 발행하는 인보이스예요. 마지막으로 보낸 인보이스의 다음 번호가 맞는지 확인하세요: {nr}",
     fertig_titel: "{nr} 발행했어요", fertig_text: "PDF는 다운로드 폴더에 있어요.", pdf: "PDF 저장", senden: "보내기", zur_liste: "목록으로",
     bezahlt: "입금 확인", bezahlt_am: "입금일", eingelangt: "받은 금액 (EUR)", differenz: "차이", bezahlt_weg: "입금 기록 지우기", speichern: "저장", bezahlt_info: "{datum} 입금, EUR {betrag}",
+    falsch: "잘못 만들었나요?", berichtigen_kurz: "같은 번호로 고쳐서 다시 발행해요.", stornieren_kurz: "이미 보낸 인보이스를 취소해요.", loeschen_kurz: "아직 아무에게도 보내지 않았을 때만 지워요.",
     berichtigen: "수정하기", berichtigen_text: "같은 번호로 수정본을 만들어요. 인보이스에 ‘Corrected invoice’라고 표시되고, 이전 버전도 남아 있어요.", stornieren: "인보이스 취소", stornieren_text: "취소 인보이스를 만들고 원래 인보이스는 취소됨으로 표시해요.", vorlage: "복사해서 새로 만들기", loeschen: "인보이스 지우기", loeschen_text: "아직 아무에게도 보내지 않은 인보이스만 지우세요. {nr} 번호는 다시 쓸 수 있어요. 이미 보냈다면 지우지 말고 취소하거나 수정하세요.", loeschen_fassung: "이 수정본 지우기", loeschen_fassung_text: "아직 아무에게도 보내지 않은 수정본만 지우세요. {nr}의 이전 버전이 다시 유효해요.", fruehere: "이전 버전", zeitraum: "여행 기간", steuerhinweis: "세금 문구", ersetzt_von: "취소 인보이스: {nr}",
-    k_name: "회사 이름", k_adresse: "주소", k_tel: "전화", k_uid: "VAT 번호 / 사업자 번호", k_muster: "번호 규칙", k_muster_hilfe: "{JJJJ} 연도, {JJ} 연도 두 자리, {MM} 월, {NN} 순번", k_zuletzt: "마지막으로 쓴 번호", k_naechste: "다음 번호: {nr}", k_muster_falsch: "규칙에 {NN}이 있어야 해요.", k_ziel: "지급 기한 (일수)", k_person: "담당자", k_loeschen: "고객 삭제", k_loeschen_frage: "‘{name}’을(를) 삭제할까요? 이미 만든 인보이스는 그대로 남아요.", k_name_fehlt: "회사 이름을 입력하세요.", kunden_leer: "아직 고객이 없어요.",
+    k_name: "회사 이름", k_adresse: "주소", k_tel: "전화", k_uid: "VAT 번호 / 사업자 번호", k_muster: "번호 규칙", k_muster_hilfe: "{JJJJ} 연도, {JJ} 연도 두 자리, {MM} 월, {NN} 순번", k_zuletzt: "마지막으로 쓴 번호", k_naechste: "다음 번호: {nr}", k_nummer_aendern: "번호 규칙 바꾸기", k_muster_falsch: "규칙에 {NN}이 있어야 해요.", k_ziel: "지급 기한 (일수)", k_person: "담당자", k_loeschen: "고객 삭제", k_loeschen_frage: "‘{name}’을(를) 삭제할까요? 이미 만든 인보이스는 그대로 남아요.", k_name_fehlt: "회사 이름을 입력하세요.", kunden_leer: "아직 고객이 없어요.",
     firma_fehlt: "회사 정보가 아직 없어요", firma_fehlt_text: "설정에서 설정 파일을 불러오거나 회사 이름, 주소, 은행 정보를 입력하세요.", zu_einstellungen: "설정 열기",
     gelesen: "인보이스 {n}개를 불러왔어요.", nichts_gelesen: "이 프로그램으로 만든 인보이스 PDF가 아니에요.", schriftzeichen: "이 글자는 인보이스에 인쇄되지 않아요: {z}", ungueltig: "숫자가 아니에요", entwurf_gespeichert: "자동으로 저장돼요"
   },
@@ -36,15 +37,16 @@ woerter({
     excel: "Excel-Liste", einlesen: "Aus PDF einlesen", sicherung: "Sicherung speichern", sicherung_rat: "Letzte Sicherung: {wann}. Die Rechnungen liegen nur auf diesem Gerät.", nie: "noch nie", sicherung_ok: "Sicherung gespeichert. Am besten in Google Drive ablegen.",
     wer: "An wen geht die Rechnung?", neuer_kunde: "Neuer Kunde", zuletzt_am: "Zuletzt: {nr}", noch_keine: "noch keine",
     kunde: "Kunde", aendern: "Ändern", rechnungsdaten: "Rechnung", nummer: "Rechnungsnummer", datum: "Ausgestellt am", faellig: "Fällig am", rsprache: "Sprache der Rechnung", aussteller: "Ansprechperson",
-    reise: "Reise", gruppe: "Gruppencode", gruppe_platz: "z. B. AB 270315 KE", von: "Reise von", bis: "Reise bis", posten: "Positionen", was: "Leistung", preis: "Preis (EUR)", posten_dazu: "Position hinzufügen", posten_weg: "Position löschen", mit_datum: "Datum hinzufügen", excel_tipp: "Mehrere Zeilen aus Excel lassen sich in das Feld „Leistung“ einfügen (Leistung, Pax, Stay, Preis).", eingefuegt: "{n} Zeilen eingefügt.",
-    weiteres: "Weitere Angaben", steuer: "Steuerhinweis", steuer_offen: "Noch nicht festgelegt", steuer_marge: "Margenbesteuerung Reiseleistungen (§ 23 UStG)", steuer_reverse: "Reverse Charge (Unternehmen in der EU)", steuer_satz: "Zuzüglich Umsatzsteuer", steuer_text: "Eigener Text", steuer_hilfe: "Welcher Hinweis richtig ist, legt die Steuerberaterin fest. Einmal in den Einstellungen gewählt, gilt er für alle neuen Rechnungen.", satz: "Umsatzsteuer in %", bemerkung: "Bemerkung", bemerkung_platz: "Wird auf der Rechnung mitgedruckt", mit_stempel: "Mit Stempel", mit_spesen: "Hinweis „Bankspesen zahlt der Auftraggeber (OUR)“",
+    reise: "Reise", gruppe: "Gruppencode", gruppe_platz: "z. B. AB 270315 KE", von: "Reise von", bis: "Reise bis", posten: "Positionen", haeufig: "Häufige Positionen", was: "Leistung", preis: "Preis (EUR)", posten_dazu: "Position hinzufügen", posten_weg: "Position löschen", mit_datum: "Datum hinzufügen", excel_tipp: "Mehrere Zeilen aus Excel lassen sich in das Feld „Leistung“ einfügen (Leistung, Pax, Stay, Preis).", eingefuegt: "{n} Zeilen eingefügt.",
+    weiteres: "Weitere Angaben", weiteres_text: "Steuerhinweis, Bemerkung, Stempel", steuer: "Steuerhinweis", steuer_offen: "Noch nicht festgelegt", steuer_marge: "Margenbesteuerung Reiseleistungen (§ 23 UStG)", steuer_reverse: "Reverse Charge (Unternehmen in der EU)", steuer_satz: "Zuzüglich Umsatzsteuer", steuer_text: "Eigener Text", steuer_hilfe: "Welcher Hinweis richtig ist, legt die Steuerberaterin fest. Einmal in den Einstellungen gewählt, gilt er für alle neuen Rechnungen.", satz: "Umsatzsteuer in %", bemerkung: "Bemerkung", bemerkung_platz: "Wird auf der Rechnung mitgedruckt", mit_stempel: "Mit Stempel", mit_spesen: "Hinweis „Bankspesen zahlt der Auftraggeber (OUR)“",
     gesamt: "Gesamt", vorschau: "Vorschau", formular: "Bearbeiten", ausstellen: "Ausstellen und PDF speichern", ausstellen_kurz: "Ausstellen", entwurf_weg: "Entwurf löschen", entwurf_weg_frage: "Diesen Entwurf löschen?", wirklich_loeschen: "Löschen",
     pruefen_titel: "Vor dem Ausstellen", trotzdem: "Trotzdem ausstellen", zurueck: "Zurück und ändern",
     p_kunde_fehlt: "Es ist kein Kunde gewählt.", p_adresse_fehlt: "Die Anschrift des Kunden fehlt.", p_nummer_fehlt: "Die Rechnungsnummer fehlt.", p_nummer_doppelt: "Diese Nummer ist schon vergeben. Jede Nummer darf es nur einmal geben.", p_datum_fehlt: "Das Rechnungsdatum fehlt.", p_positionen_fehlen: "Es gibt noch keine Position.", p_text_fehlt: "Bei einer Position fehlt die Leistung.", p_preis_fehlt: "Bei einer Position fehlt der Preis oder er ist keine Zahl.", p_zeitraum_fehlt: "Der Reisezeitraum fehlt. Auf österreichischen Rechnungen ist er Pflicht.", p_zeitraum_verkehrt: "Das Ende der Reise liegt vor dem Beginn.", p_faellig_vor_datum: "Die Fälligkeit liegt vor dem Rechnungsdatum.", p_summe_null: "Die Summe ist null oder negativ.", p_steuer_offen: "Der Steuerhinweis ist noch nicht festgelegt. Einmal mit der Steuerberaterin klären und in den Einstellungen wählen.", p_uid_fehlt: "Für Reverse Charge braucht es die UID des Kunden.", p_erste: "Erste Rechnung an diesen Kunden in diesem Programm. Bitte prüfen, ob {nr} auf die letzte Rechnung folgt.",
     fertig_titel: "{nr} ist ausgestellt", fertig_text: "Das PDF liegt im Ordner Downloads.", pdf: "PDF speichern", senden: "Senden", zur_liste: "Zur Liste",
     bezahlt: "Zahlung eintragen", bezahlt_am: "Eingegangen am", eingelangt: "Eingegangener Betrag (EUR)", differenz: "Differenz", bezahlt_weg: "Zahlung entfernen", speichern: "Speichern", bezahlt_info: "Am {datum} eingegangen: EUR {betrag}",
+    falsch: "Ist etwas falsch?", berichtigen_kurz: "Mit derselben Nummer neu ausstellen.", stornieren_kurz: "Für Rechnungen, die schon verschickt sind.", loeschen_kurz: "Nur, wenn sie noch niemand bekommen hat.",
     berichtigen: "Berichtigen", berichtigen_text: "Es entsteht eine berichtigte Rechnung mit derselben Nummer. Sie ist als „Corrected invoice“ bzw. „Berichtigte Rechnung“ gekennzeichnet, die frühere Fassung bleibt erhalten.", stornieren: "Stornieren", stornieren_text: "Es entsteht eine Stornorechnung mit eigener Nummer. Die ursprüngliche Rechnung gilt danach als storniert.", vorlage: "Als Vorlage für eine neue", loeschen: "Rechnung löschen", loeschen_text: "Nur löschen, wenn die Rechnung noch niemand bekommen hat. Die Nummer {nr} wird dann wieder frei. Eine verschickte Rechnung bitte stornieren oder berichtigen.", loeschen_fassung: "Diese Fassung löschen", loeschen_fassung_text: "Nur löschen, wenn diese Fassung noch niemand bekommen hat. Danach gilt wieder die frühere Fassung von {nr}.", fruehere: "Frühere Fassungen", zeitraum: "Reisezeitraum", steuerhinweis: "Steuerhinweis", ersetzt_von: "Stornorechnung: {nr}",
-    k_name: "Firma", k_adresse: "Anschrift", k_tel: "Telefon", k_uid: "UID / Steuernummer", k_muster: "Muster der Rechnungsnummer", k_muster_hilfe: "{JJJJ} Jahr, {JJ} Jahr kurz, {MM} Monat, {NN} laufende Nummer", k_zuletzt: "Zuletzt vergebene Nummer", k_naechste: "Nächste Nummer: {nr}", k_muster_falsch: "Im Muster fehlt {NN}.", k_ziel: "Zahlungsziel in Tagen", k_person: "Ansprechperson", k_loeschen: "Kunde löschen", k_loeschen_frage: "„{name}“ löschen? Bereits erstellte Rechnungen bleiben erhalten.", k_name_fehlt: "Der Firmenname fehlt.", kunden_leer: "Noch keine Kunden.",
+    k_name: "Firma", k_adresse: "Anschrift", k_tel: "Telefon", k_uid: "UID / Steuernummer", k_muster: "Muster der Rechnungsnummer", k_muster_hilfe: "{JJJJ} Jahr, {JJ} Jahr kurz, {MM} Monat, {NN} laufende Nummer", k_zuletzt: "Zuletzt vergebene Nummer", k_naechste: "Nächste Nummer: {nr}", k_nummer_aendern: "Nummernmuster ändern", k_muster_falsch: "Im Muster fehlt {NN}.", k_ziel: "Zahlungsziel in Tagen", k_person: "Ansprechperson", k_loeschen: "Löschen", k_loeschen_frage: "„{name}“ löschen? Bereits erstellte Rechnungen bleiben erhalten.", k_name_fehlt: "Der Firmenname fehlt.", kunden_leer: "Noch keine Kunden.",
     firma_fehlt: "Die Firmendaten fehlen noch", firma_fehlt_text: "In den Einstellungen die Einrichtungsdatei laden oder Name, Anschrift und Bankverbindung eintragen.", zu_einstellungen: "Einstellungen öffnen",
     gelesen: "{n} Rechnungen eingelesen.", nichts_gelesen: "Das ist kein PDF, das mit diesem Programm erstellt wurde.", schriftzeichen: "Diese Zeichen lassen sich nicht drucken: {z}", ungueltig: "Das ist keine Zahl", entwurf_gespeichert: "Wird automatisch gespeichert"
   }
@@ -90,7 +92,7 @@ function kopf(unter) { kopfzeile(unter ? { mitte: [h("a.knopf.rahmenlos.eng", { 
 function reiter(aktiv) { return h("nav.reiter", {}, ["rechnungen", "kunden"].map((n) => h("a", { href: n === "kunden" ? "#kunden" : "#liste", "aria-current": n === aktiv ? "page" : null }, t("reiter_" + n)))); }
 function zeigeOhneFirma() {
   kopf();
-  ort.replaceChildren(h("div.seite.schmal", {}, h("section.karte.hinweis", {}, h("h2", {}, t("firma_fehlt")), h("p", {}, t("firma_fehlt_text")), h("a.knopf.haupt", { href: new URL("einstellungen/?von=rechnung/", WURZEL).href, style: { marginTop: "12px" } }, t("zu_einstellungen")))));
+  ort.replaceChildren(h("div.seite.schmal", {}, h("section.karte.hinweis", {}, h("h2", {}, t("firma_fehlt")), h("p", {}, t("firma_fehlt_text")), h("div.reihe", { style: { marginTop: "12px" } }, h("a.knopf.haupt", { href: new URL("einstellungen/?von=rechnung/", WURZEL).href }, t("zu_einstellungen")), h("a.knopf", { href: "?beispiel", id: "beispielansehen" }, t("beispiel_ansehen"))))));
 }
 
 /* ================= Liste ================= */
@@ -118,13 +120,13 @@ function zeigeListe() {
   };
   const unten = h("div.reihe.unten", {},
     h("button.knopf", { type: "button", id: "excel", disabled: !ausgestellt().length, onclick: excelListe }, symbol("tabelle"), t("excel")),
-    h("button.knopf", { type: "button", id: "einlesen", onclick: () => waehleDateien({ accept: "application/pdf,.pdf", mehrere: true }).then(pdfsEinlesen) }, symbol("datei"), t("einlesen")),
-    h("button.knopf", { type: "button", id: "sichern", onclick: sichern }, symbol("sichern"), t("sicherung")));
+    istBeispiel ? null : h("button.knopf", { type: "button", id: "einlesen", onclick: () => waehleDateien({ accept: "application/pdf,.pdf", mehrere: true }).then(pdfsEinlesen) }, symbol("datei"), t("einlesen")),
+    istBeispiel ? null : h("button.knopf", { type: "button", id: "sichern", onclick: sichern }, symbol("sichern"), t("sicherung")));
   ort.replaceChildren(h("div.seite", {}, reiter("rechnungen"),
     h("div.listenkopf", {}, h("a.knopf.haupt", { href: "#neu", id: "neu" }, symbol("plus"), t("neu")),
       jahre.length > 1 ? h("div.marken", {}, [...jahre, ""].map((j) => h("button.marke", { type: "button", "aria-pressed": String(z.jahr === j), onclick: () => { z.jahr = j; zeigeListe(); } }, j || t("alle_jahre")))) : null,
-      h("div.suche", {}, symbol("lupe"), suche)),
-    wichtig.length ? offen : null, tafel, unten, h("p.leise.klein", { id: "sicherungsrat", style: { marginTop: "10px" } })));
+      z.rechnungen.length > 6 ? h("div.suche", {}, symbol("lupe"), suche) : null),
+    wichtig.length ? offen : null, tafel, unten, istBeispiel ? null : h("p.leise.klein", { id: "sicherungsrat", style: { marginTop: "10px" } })));
   fuelle();
   werte.hole("letzte_sicherung").then((w) => { const p = $("#sicherungsrat"); if (!p) return; p.textContent = t("sicherung_rat", { wann: w ? tagText(w.slice(0, 10)) : t("nie") }); p.classList.toggle("dringend", ausgestellt().filter((r) => (r.ausgestelltAm || r.geaendert || "") > (w || "")).length >= 5); });
 }
@@ -184,19 +186,19 @@ async function kundeBearbeiten(alt) {
   const k = alt ? structuredClone(alt) : { id: kenn(), name: "", adresse: "", tel: "", uid: "", muster: "", zuletzt: "", sprache: z.vorgaben.sprache, ziel: z.vorgaben.ziel, person: z.person };
   let selbst = !!alt;
   const erg = await fenster((zu) => {
-    const probe = h("small", { style: { fontWeight: "600" } });
+    const probe = h("span");
     const zeigeProbe = () => { probe.textContent = musterGueltig(k.muster) ? t("k_naechste", { nr: vorschlag(k) }) : t("k_muster_falsch"); };
     const ein = (name, art = {}) => h("input", { value: k[name] ?? "", name, ...art, oninput: (e) => { k[name] = e.target.value; if (name === "name" && !selbst) { k.muster = `{JJJJ}-${kuerzel(k.name)}-{NN}`; muster.value = k.muster; } if (name === "muster") selbst = true; zeigeProbe(); } });
     const muster = ein("muster", { spellcheck: false, autocapitalize: "off", "aria-label": t("k_muster") });
     zeigeProbe();
-    return h("form", { style: { display: "grid", gap: "14px" }, onsubmit: (e) => { e.preventDefault(); if (!k.name.trim()) { melde(t("k_name_fehlt"), { fehler: true }); return; } if (!musterGueltig(k.muster)) { melde(t("k_muster_falsch"), { fehler: true }); return; } zu("ok"); } },
+    return h("form", { style: { display: "grid", gap: "14px" }, onsubmit: (e) => { e.preventDefault(); if (!k.name.trim()) { melde(t("k_name_fehlt"), { fehler: true }); return; } if (!musterGueltig(k.muster)) { $("#nummernmuster").open = true; melde(t("k_muster_falsch"), { fehler: true }); return; } zu("ok"); } },
       h("h2", {}, alt ? alt.name : t("neuer_kunde")),
       feld(t("k_name"), ein("name", { autofocus: !alt, autocomplete: "off" })),
       feld(t("k_adresse"), h("textarea", { rows: 3, value: k.adresse, oninput: (e) => { k.adresse = e.target.value; } })),
       h("div.raster", {}, feld(t("k_tel"), ein("tel", { type: "tel" })), feld(t("k_uid"), ein("uid", { spellcheck: false }))),
-      h("div.raster", {}, h("div.feld", {}, h("span", {}, t("k_muster")), muster, h("small", {}, t("k_muster_hilfe")), probe), feld(t("k_zuletzt"), ein("zuletzt", { spellcheck: false }))),
       h("div.raster", {}, feld(t("rsprache"), auswahl([["en", "English"], ["de", "Deutsch"]], k.sprache, (w) => { k.sprache = w; })), feld(t("k_ziel"), h("input", { type: "number", min: 0, max: 120, value: k.ziel ?? 7, oninput: (e) => { k.ziel = Number(e.target.value) || 0; } })),
         z.personen.length > 1 ? feld(t("k_person"), auswahl(z.personen.map((p) => [p.id, p.name]), k.person, (w) => { k.person = w; })) : null),
+      h("details.mehr", { id: "nummernmuster" }, h("summary", {}, probe, h("span.leise.klein", {}, t("k_nummer_aendern"))), h("div.raster", {}, h("div.feld", {}, h("span", {}, t("k_muster")), muster, h("small", {}, t("k_muster_hilfe"))), feld(t("k_zuletzt"), ein("zuletzt", { spellcheck: false })))),
       h("div.reihe.ende", {}, alt ? h("button.knopf.gefahr.rahmenlos", { type: "button", style: { marginRight: "auto" }, onclick: async () => { if (await frage(t("k_loeschen_frage", { name: alt.name }), { ja: t("wirklich_loeschen") })) zu("weg"); } }, t("k_loeschen")) : null,
         h("button.knopf", { type: "button", onclick: () => zu(null) }, t("abbrechen")), h("button.knopf.haupt", { type: "submit" }, t("speichern"))));
   });
@@ -218,6 +220,7 @@ async function neueRechnung(k, aus = null) {
     steuer: structuredClone(z.vorgaben.steuer), bemerkung: "", stempel: z.vorgaben.stempel, spesen: z.vorgaben.spesen, bezahltAm: null, frueher: [], erstellt: jetzt(), geaendert: jetzt()
   };
   if (aus) Object.assign(r, { gruppe: aus.gruppe, positionen: structuredClone(aus.positionen).map((p) => ({ ...p, von: "", bis: "" })), steuer: structuredClone(aus.steuer), bemerkung: aus.bemerkung, sprache: aus.sprache, beruehrt: true });
+  else if (istBeispiel) Object.assign(r, (await import("../gemeinsam/beispiel.js")).ausgefuellt(k));
   r.nummer = vorschlag(k, r.datum, r.id);
   await rechnungen.setze(r); z.rechnungen.push(r); gehe("r=" + r.id);
 }
@@ -225,7 +228,7 @@ async function neueRechnung(k, aus = null) {
 /* ================= Vorschau (dasselbe PDF, das gespeichert wird) ================= */
 let vorschau = null, jetztSichern = null;
 // Ausgestellte Rechnungen behalten Anschrift und Bankverbindung vom Tag der Ausstellung
-const unterlagen = (r) => ({ firma: (r.absender && r.absender.firma) || z.firma, bank: (r.absender && r.absender.bank) || z.bank || {}, logo: z.logo, stempel: z.stempel, spesen: !!r.spesen, mitStempel: r.stempel !== false });
+const unterlagen = (r) => ({ firma: (r.absender && r.absender.firma) || z.firma, bank: (r.absender && r.absender.bank) || z.bank || {}, logo: z.logo, stempel: z.stempel, spesen: !!r.spesen, mitStempel: r.stempel !== false, beispiel: istBeispiel });
 function macheVorschau(ziel) {
   let lauf = 0, zu = false;
   const zeichne = async (r) => {
@@ -304,17 +307,18 @@ function zeigeFormular(r) {
         feld(t("gruppe"), h("textarea", { rows: 1, id: "f-gruppe", value: r.gruppe, placeholder: t("gruppe_platz"), oninput: (e) => { r.gruppe = e.target.value; geaendert(); } })),
         h("div.raster.dicht", {}, feld(t("von"), datum("von", "f-von", () => { if (r.von && (!r.bis || r.bis < r.von)) { r.bis = r.von; $("#f-bis").value = r.bis; } })), feld(t("bis"), datum("bis", "f-bis"))))),
       h("section.karte", {}, h("h2", { style: { marginBottom: "10px" } }, t("posten")), h("div.postenkopf", { "aria-hidden": "true" }, h("span", {}, t("was")), h("span", {}, "Pax"), h("span", {}, "Stay"), h("span", {}, t("preis")), h("span", {}, "")), posten,
-        h("div.marken", { id: "vorlagen", style: { marginTop: "12px" } }), h("p.leise.klein", { style: { marginTop: "10px" } }, t("excel_tipp"))),
-      h("section.karte", {}, h("h2", {}, t("weiteres")), h("div", { style: { display: "grid", gap: "12px", marginTop: "10px" } },
+        h("button.knopf.eng", { type: "button", id: "postendazu", style: { marginTop: "4px" }, onclick: () => dazu() }, symbol("plus"), t("posten_dazu")),
+        h("p.leise.klein", { style: { margin: "14px 0 6px" } }, t("haeufig")), h("div.marken", { id: "vorlagen" }), matchMedia("(pointer: coarse)").matches ? null : h("p.leise.klein", { style: { marginTop: "10px" } }, t("excel_tipp"))),
+      h("details.karte.mehr", { id: "weiteres", open: !!(r.bemerkung || "").trim() }, h("summary", {}, h("h2", {}, t("weiteres")), h("span.leise.klein", {}, t("weiteres_text"))), h("div", { style: { display: "grid", gap: "12px" } },
         feld(t("steuer"), auswahl(["", "marge", "reverse", "satz", "text"].map((a) => [a, t("steuer_" + (a || "offen"))]), r.steuer.art, (w) => { r.steuer.art = w; steuerFelder(); geaendert(); }, { id: "f-steuer" }), t("steuer_hilfe")), mehr,
         feld(t("bemerkung"), h("textarea", { rows: 2, id: "f-bemerkung", value: r.bemerkung || "", placeholder: t("bemerkung_platz"), oninput: (e) => { r.bemerkung = e.target.value; geaendert(); } })),
         h("div", {}, haken("stempel", t("mit_stempel"), true), haken("spesen", t("mit_spesen"), false)))),
       h("div", {}, h("button.knopf.rahmenlos.gefahr", { type: "button", id: "entwurfweg", onclick: async () => { if (!(await frage(t("entwurf_weg_frage"), { ja: t("wirklich_loeschen") }))) return; speichereBald.weg(); await rechnungen.loesche(r.id); z.rechnungen = z.rechnungen.filter((x) => x.id !== r.id); gehe(r.berichtigt ? "r=" + r.berichtigt : "liste"); } }, symbol("korb"), t("entwurf_weg")))),
     h("aside.vorschau", { "aria-label": t("vorschau"), tabIndex: 0 }, blaetter)),
   h("div.fussleiste", {}, h("div.gesamt", {}, h("small", {}, t("gesamt")), gesamt),
-    h("button.knopf.nurklein", { type: "button", id: "umschalten", onclick: (e) => { const zeig = document.body.className !== "vorschau-offen"; document.body.className = zeig ? "vorschau-offen" : "formular-offen"; e.currentTarget.lastChild.textContent = t(zeig ? "formular" : "vorschau"); window.scrollTo(0, 0); if (zeig) vorschau.zeichne(r); } }, symbol("auge"), h("span", {}, t("vorschau"))),
+    h("button.knopf.nurklein", { type: "button", id: "umschalten", onclick: (e) => { const zeig = document.body.className !== "vorschau-offen"; document.body.className = zeig ? "vorschau-offen" : "formular-offen"; e.currentTarget.replaceChildren(symbol(zeig ? "stift" : "auge"), h("span", {}, t(zeig ? "formular" : "vorschau"))); window.scrollTo(0, 0); if (zeig) vorschau.zeichne(r); } }, symbol("auge"), h("span", {}, t("vorschau"))),
     h("button.knopf.haupt", { type: "button", id: "ausstellen", onclick: () => { speichereBald.sofort(); ausstellen(r).catch(meldeFehler); } }, matchMedia("(max-width: 560px)").matches ? t("ausstellen_kurz") : t("ausstellen"))));
-  const vorlagen = () => $("#vorlagen").replaceChildren(h("button.marke", { type: "button", id: "postendazu", onclick: () => dazu() }, "+ " + t("posten_dazu")), ...VORLAGEN[r.sprache].map((v) => h("button.marke", { type: "button", onclick: () => dazu(v) }, v)));
+  const vorlagen = () => $("#vorlagen").replaceChildren(...VORLAGEN[r.sprache].map((v) => h("button.marke", { type: "button", onclick: () => dazu(v) }, v)));
   vorlagen(); zeichnePosten(); steuerFelder(); summe(); vorschau.zeichne(r);
 }
 
@@ -366,21 +370,22 @@ function zeigeBeleg(r) {
   const blaetter = h("div.blaetter"); vorschau = macheVorschau(blaetter);
   const s = summen(r), v = r.art === "storno" ? -1 : 1, zr = zeitraum(r), zeile = (n, w) => (w ? [h("dt", {}, n), h("dd", {}, w)] : []);
   const teilbar = kannTeilen(new File([new Uint8Array(4)], "x.pdf", { type: "application/pdf" }));
+  const korrektur = (id, zeichen, tun, name = id) => h("button", { type: "button", id, onclick: () => tun().catch(meldeFehler) }, symbol(zeichen), h("span", {}, h("strong", {}, t(name)), h("small", {}, t(id + "_kurz"))));
   const speicherePdf = async (q) => { warten(true); try { const d = await alsDatei(q); ladeHerunter(d, d.name); } catch (e) { meldeFehler(e); } finally { warten(false); } };
   ort.replaceChildren(h("div.zweispalter", {},
     h("div.formular", {},
       h("section.karte", {}, h("div.kopfzeilchen", {}, h("h1", {}, r.nummer), chip(r)),
         h("dl.angaben", {}, zeile(t("kunde"), r.kunde.name), zeile(t("gruppe"), r.gruppe), zeile(t("zeitraum"), zeitraumText(zr[0], zr[1], "de")), zeile(t("datum"), tagText(r.datum)), r.art === "storno" ? [] : zeile(t("faellig"), tagText(r.faellig)), zeile(t("gesamt"), h("strong.zahl", {}, "EUR " + geld(v * s.brutto))),
-          zeile(t("steuerhinweis"), t("steuer_" + ((r.steuer && r.steuer.art) || "offen"))), r.bezahltAm ? zeile(t("st_bezahlt"), [t("bezahlt_info", { datum: tagText(r.bezahltAm), betrag: geld(r.eingang ?? s.brutto) }), (r.eingang ?? s.brutto) !== s.brutto ? h("span.leise", {}, ` (${t("differenz")}: ${geld(r.eingang - s.brutto)})`) : null]) : [], r.stornoNummer ? zeile(t("st_storniert"), t("ersetzt_von", { nr: r.stornoNummer })) : [])),
+          zeile(t("steuerhinweis"), r.steuer && r.steuer.art === "text" ? r.steuer.text : t("steuer_" + ((r.steuer && r.steuer.art) || "offen"))), r.bezahltAm ? zeile(t("st_bezahlt"), [t("bezahlt_info", { datum: tagText(r.bezahltAm), betrag: geld(r.eingang ?? s.brutto) }), (r.eingang ?? s.brutto) !== s.brutto ? h("span.leise", {}, ` (${t("differenz")}: ${geld(r.eingang - s.brutto)})`) : null]) : [], r.stornoNummer ? zeile(t("st_storniert"), t("ersetzt_von", { nr: r.stornoNummer })) : [])),
       h("section.karte", {}, h("div.aktionen", {},
         teilbar ? h("button.knopf.haupt", { type: "button", onclick: async () => { try { await teile(await alsDatei(r)); } catch (e) { meldeFehler(e); } } }, symbol("senden"), t("senden")) : null,
         h("button.knopf" + (teilbar ? "" : ".haupt"), { type: "button", id: "pdf", onclick: () => speicherePdf(r) }, symbol("sichern"), t("pdf")),
         r.art !== "storno" && r.status === "ausgestellt" ? h("button.knopf", { type: "button", id: "bezahlt", onclick: () => zahlung(r) }, symbol("hakerl"), t("bezahlt")) : null,
-        r.art !== "storno" ? h("button.knopf", { type: "button", id: "vorlage", onclick: () => { const k = z.kunden.find((x) => x.id === r.kundeId); if (k) neueRechnung(k, r); else gehe("neu"); } }, symbol("kopie"), t("vorlage")) : null,
-        r.art !== "storno" && r.status === "ausgestellt" ? h("button.knopf", { type: "button", id: "berichtigen", onclick: () => berichtigen(r) }, symbol("stift"), t("berichtigen")) : null,
-        r.art !== "storno" && r.status === "ausgestellt" ? h("button.knopf.gefahr", { type: "button", id: "stornieren", onclick: () => stornieren(r) }, symbol("weg"), t("stornieren")) : null)),
-      (r.frueher || []).length ? h("section.karte", {}, h("h2", {}, t("fruehere")), h("div", { style: { display: "grid", gap: "6px", marginTop: "10px" } }, r.frueher.map((f) => h("div.reihe", {}, h("span", {}, `${t("fassung", { n: f.fassung || 1 })}, ${tagText(f.datum)}, EUR ${geld(summen(f).brutto)}`), h("button.knopf.eng.rahmenlos", { type: "button", onclick: () => speicherePdf(f) }, t("pdf")))))) : null,
-      r.status === "ausgestellt" ? h("div", {}, h("button.knopf.rahmenlos.gefahr", { type: "button", id: "loeschen", onclick: () => loeschen(r).catch(meldeFehler) }, symbol("korb"), t((r.frueher || []).length ? "loeschen_fassung" : "loeschen"))) : null),
+        r.art !== "storno" ? h("button.knopf", { type: "button", id: "vorlage", onclick: () => { const k = z.kunden.find((x) => x.id === r.kundeId); if (k) neueRechnung(k, r); else gehe("neu"); } }, symbol("kopie"), t("vorlage")) : null)),
+      r.status === "ausgestellt" ? h("details.karte.mehr", { id: "korrigieren" }, h("summary", {}, h("h2", {}, t("falsch"))), h("div.wege", {},
+        r.art === "storno" ? null : [korrektur("berichtigen", "stift", () => berichtigen(r)), korrektur("stornieren", "weg", () => stornieren(r))],
+        korrektur("loeschen", "korb", () => loeschen(r), (r.frueher || []).length ? "loeschen_fassung" : "loeschen"))) : null,
+      (r.frueher || []).length ? h("section.karte", {}, h("h2", {}, t("fruehere")), h("div", { style: { display: "grid", gap: "6px", marginTop: "10px" } }, r.frueher.map((f) => h("div.reihe", {}, h("span", {}, `${t("fassung", { n: f.fassung || 1 })}, ${tagText(f.datum)}, EUR ${geld(summen(f).brutto)}`), h("button.knopf.eng.rahmenlos", { type: "button", onclick: () => speicherePdf(f) }, t("pdf")))))) : null),
     h("aside.vorschau", { "aria-label": t("vorschau"), tabIndex: 0 }, blaetter)));
   vorschau.zeichne(r);
 }
@@ -432,7 +437,7 @@ addEventListener("visibilitychange", () => { if (document.hidden) { if (jetztSic
 addEventListener("pageshow", (e) => { if (e.persisted) laden().then(weg).catch(meldeFehler); });
 beiSprachwechsel(() => weg());
 (async () => {
-  await altdatenUebernehmen(); await laden(); uebersetze(); await weg();
+  await vorbereiten(); await laden(); uebersetze(); await weg();
   if (await speicherFehlt()) melde(t("speicher_fehlt"), { fehler: true, dauer: 0 });
   document.body.dataset.bereit = "1"; dienstStarten(); dauerhaftBehalten();
 })().catch(meldeFehler);

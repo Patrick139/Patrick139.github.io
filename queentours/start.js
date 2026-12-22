@@ -1,6 +1,6 @@
 // Startseite der Queen-Tours-Werkzeuge
-import { $, h, t, woerter, kopfzeile, symbol, beiSprachwechsel, uebersetze, dienstStarten, fenster } from "./gemeinsam/basis.js";
-import { werte, rechnungen, altdatenUebernehmen, dauerhaftBehalten } from "./gemeinsam/daten.js";
+import { $, h, t, woerter, kopfzeile, symbol, beiSprachwechsel, uebersetze, dienstStarten, fenster, istBeispiel } from "./gemeinsam/basis.js";
+import { werte, rechnungen, vorbereiten, dauerhaftBehalten } from "./gemeinsam/daten.js";
 import { stand } from "./rechnung/logik.js";
 
 woerter({
@@ -26,14 +26,14 @@ async function zeige() {
   const tuer = (id, ziel, was, zusatz) => h("a.tuer", { href: ziel, id }, h("div.bild", {}, was), h("div.text", {}, h("h2", {}, t(id)), h("p.leise", {}, t(id + "_text")), zusatz ? h("p.klein", { style: { color: "var(--rot-tief)", fontWeight: "600" } }, zusatz) : null));
   $("#haus").replaceChildren(h("div.haus", {},
     logo ? h("img.logo", { src: logo, alt: "Queen Tours" }) : null,
-    firma && firma.name ? null : h("section.karte.hinweis", { id: "zuerst" }, h("h2", {}, t("zuerst")), h("p", {}, t("zuerst_text")), h("a.knopf.haupt", { href: "einstellungen/", style: { marginTop: "12px" } }, t("zuerst_knopf"))),
+    firma && firma.name ? null : h("section.karte.hinweis", { id: "zuerst" }, h("h2", {}, t("zuerst")), h("p", {}, t("zuerst_text")), h("div.reihe", { style: { marginTop: "12px" } }, h("a.knopf.haupt", { href: "einstellungen/" }, t("zuerst_knopf")), h("a.knopf", { href: "?beispiel", id: "beispielansehen" }, t("beispiel_ansehen")))),
     h("div.tueren", {}, tuer("unterschreiben", "unterschreiben/", bild(VERTRAG), sitzung && sitzung.objekte.length ? t("weitermachen", { name: sitzung.name }) : null), tuer("rechnung", "rechnung/", bild(BELEG), offen ? t("rechnung_offen", { n: offen }) : null)),
-    h("div.nebenbei", {},
+    istBeispiel ? null : h("div.nebenbei", {},
       h("a", { href: "einstellungen/", id: "zueinstellungen" }, symbol("zahnrad"), h("span.mitte", {}, h("strong", {}, t("e_titel")), h("span.leise", {}, t("e_text"))), symbol("vor")),
       alsApp() ? null : h("button", { type: "button", id: "alsapp", onclick: async () => { if (einladen) { einladen.prompt(); await einladen.userChoice; einladen = null; } else fenster((zu) => [h("h2", {}, t("app")), h("p", {}, t("app_wie")), h("div.reihe.ende", {}, h("button.knopf.haupt", { type: "button", onclick: () => zu() }, t("schliessen")))]); } }, symbol("sichern"), h("span.mitte", {}, h("strong", {}, t("app")), h("span.leise", {}, t("app_text"))), symbol("vor"))),
     h("p.leise.klein", {}, t("privat"))));
   uebersetze($("#haus"));
 }
 beiSprachwechsel(zeige);
-(async () => { await altdatenUebernehmen(); await zeige(); document.body.dataset.bereit = "1"; dienstStarten(); dauerhaftBehalten(); })();
+(async () => { await vorbereiten(); await zeige(); document.body.dataset.bereit = "1"; dienstStarten(); dauerhaftBehalten(); })();
 addEventListener("pageshow", (e) => { if (e.persisted) zeige(); });

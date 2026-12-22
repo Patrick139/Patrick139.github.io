@@ -79,12 +79,30 @@ export function siegel() {
   return s;
 }
 
+/* ---------- Beispiel ansehen ---------- */
+// Mit „?beispiel“ in der Adresse (auch „?beispiel=ko“ oder „=de“) zeigt alles erfundene Daten, ganz ohne Einrichten.
+// Das gilt nur für diesen Reiter. Die Daten liegen in einer eigenen Ablage; echte Daten bleiben unberührt.
+const reiterMerker = {
+  hole(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+  setze(k, v) { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* Speicher gesperrt */ } }
+};
+export const BEISPIEL_ABLAGE = "queentours-beispiel";
+const beispielWunsch = new URLSearchParams(location.search).get("beispiel");
+if (beispielWunsch !== null) reiterMerker.setze("qt_beispiel", beispielWunsch || "ja");
+export const istBeispiel = beispielWunsch !== null || reiterMerker.hole("qt_beispiel") !== null;
+export function beispielBeenden(ziel = WURZEL.href) {
+  reiterMerker.setze("qt_beispiel", null);
+  const weiter = () => location.replace(ziel);
+  try { const r = indexedDB.deleteDatabase(BEISPIEL_ABLAGE); r.onsuccess = r.onerror = r.onblocked = weiter; } catch { weiter(); }
+}
+
 /* ---------- Sprache ---------- */
 const lokal = {
   hole(k) { try { return localStorage.getItem(k); } catch { return null; } },
   setze(k, v) { try { localStorage.setItem(k, v); } catch { /* Speicher gesperrt */ } }
 };
 function ersteSprache() {
+  const b = reiterMerker.hole("qt_beispiel"); if (b === "ko" || b === "de") return b;
   const g = lokal.hole("qt_lang");
   if (g === "ko" || g === "de") return g;
   if (lokal.hole("qt_stamp")) return "ko";          // die erste Fassung begann immer auf Koreanisch
@@ -95,9 +113,9 @@ function ersteSprache() {
 let aktuelleSprache = ersteSprache();
 export const sprache = () => aktuelleSprache;
 const buch = {
-  ko: { einstellungen: "설정", start: "처음으로", abbrechen: "취소", fertig: "완료", schliessen: "닫기", ja: "네", moment: "잠시만요…", neue_fassung: "새 버전이 준비됐어요.", neu_laden: "새로고침", sprache_wechseln: "Deutsch", fehler: "문제가 생겼어요: {text}", speicher_fehlt: "이 브라우저 창에서는 저장이 안 돼요. 시크릿 창이면 일반 창에서 열어 주세요.",
+  ko: { einstellungen: "설정", start: "처음으로", abbrechen: "취소", fertig: "완료", schliessen: "닫기", ja: "네", moment: "잠시만요…", neue_fassung: "새 버전이 준비됐어요.", neu_laden: "새로고침", sprache_wechseln: "Deutsch", beispiel_titel: "예시 화면이에요.", beispiel_text: "회사, 고객, 금액은 실제가 아니에요. 마음껏 눌러 보세요.", beispiel_ende: "예시 끝내기", beispiel_ansehen: "예시 먼저 보기", fehler: "문제가 생겼어요: {text}", speicher_fehlt: "이 브라우저 창에서는 저장이 안 돼요. 시크릿 창이면 일반 창에서 열어 주세요.",
     f_bild_kaputt: "이 이미지를 열 수 없어요.", f_bild_leer: "이미지에서 아무것도 찾지 못했어요. 더 밝게 찍어서 다시 해 보세요.", f_keine_sicherung: "Queen Tours 백업 파일이 아니에요.", f_sicherung_neuer: "더 새로운 버전에서 만든 파일이에요. 먼저 페이지를 새로고침해 주세요." },
-  de: { einstellungen: "Einstellungen", start: "Zur Startseite", abbrechen: "Abbrechen", fertig: "Fertig", schliessen: "Schließen", ja: "Ja", moment: "Einen Moment …", neue_fassung: "Eine neue Fassung ist bereit.", neu_laden: "Neu laden", sprache_wechseln: "한국어", fehler: "Das hat nicht geklappt: {text}", speicher_fehlt: "In diesem Fenster kann nichts gespeichert werden. Falls es ein privates Fenster ist: bitte in einem normalen Fenster öffnen.",
+  de: { einstellungen: "Einstellungen", start: "Zur Startseite", abbrechen: "Abbrechen", fertig: "Fertig", schliessen: "Schließen", ja: "Ja", moment: "Einen Moment …", neue_fassung: "Eine neue Fassung ist bereit.", neu_laden: "Neu laden", sprache_wechseln: "한국어", beispiel_titel: "Das ist ein Beispiel.", beispiel_text: "Alles ist erfunden, einfach ausprobieren.", beispiel_ende: "Beenden", beispiel_ansehen: "Beispiel ansehen", fehler: "Das hat nicht geklappt: {text}", speicher_fehlt: "In diesem Fenster kann nichts gespeichert werden. Falls es ein privates Fenster ist: bitte in einem normalen Fenster öffnen.",
     f_bild_kaputt: "Dieses Bild lässt sich nicht öffnen.", f_bild_leer: "Auf dem Bild ist nichts zu erkennen. Bitte heller fotografieren und nochmals versuchen.", f_keine_sicherung: "Das ist keine Sicherungs- oder Einrichtungsdatei von Queen Tours.", f_sicherung_neuer: "Die Datei stammt aus einer neueren Fassung. Bitte die Seite zuerst neu laden." }
 };
 export function woerter(neu) { for (const s of ["ko", "de"]) Object.assign(buch[s], neu[s] || {}); }
@@ -117,6 +135,7 @@ export function beiSprachwechsel(fn) { spracheHoerer.add(fn); }
 export function setzeSprache(s) {
   aktuelleSprache = s === "de" ? "de" : "ko";
   lokal.setze("qt_lang", aktuelleSprache);
+  if (istBeispiel) reiterMerker.setze("qt_beispiel", aktuelleSprache);
   uebersetze();
   for (const fn of spracheHoerer) fn();
 }
@@ -131,9 +150,13 @@ export function kopfzeile({ titel, zurueck = WURZEL.href, mitte = [], aktionen =
     h("span.luft"),
     ...aktionen,
     h("button.knopf.rahmenlos.eng", { type: "button", id: "sprachknopf", dataset: { t: "sprache_wechseln" }, onclick: () => setzeSprache(aktuelleSprache === "ko" ? "de" : "ko") }),
-    ohneEinstellungen ? null : h("a.knopf.rahmenlos.quadrat", { href: new URL("einstellungen/?von=" + encodeURIComponent(location.pathname.replace(WURZEL.pathname, "") + location.hash), WURZEL).href, id: "einstellungsknopf", dataset: { tTitel: "einstellungen" } }, symbol("zahnrad"))
+    ohneEinstellungen || istBeispiel ? null : h("a.knopf.rahmenlos.quadrat", { href: new URL("einstellungen/?von=" + encodeURIComponent(location.pathname.replace(WURZEL.pathname, "") + location.hash), WURZEL).href, id: "einstellungsknopf", dataset: { tTitel: "einstellungen" } }, symbol("zahnrad"))
   ].filter(Boolean));
   uebersetze(kopf);
+  if (istBeispiel && !$(".beispiel")) {
+    kopf.after(h("aside.beispiel", {}, h("p", {}, h("strong", { dataset: { t: "beispiel_titel" } }), " ", h("span", { dataset: { t: "beispiel_text" } })), h("button.knopf.eng", { type: "button", id: "beispielende", dataset: { t: "beispiel_ende" }, onclick: () => beispielBeenden() })));
+    uebersetze($(".beispiel"));
+  }
   return kopf;
 }
 

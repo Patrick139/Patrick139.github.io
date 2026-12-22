@@ -10,6 +10,7 @@
 body.zieht::after { content: attr(data-loslassen); position: fixed; inset: 12px; z-index: 80; display: grid; place-items: center; border: 3px dashed var(--rot); border-radius: 14px; background: rgba(247, 228, 221, .94); color: var(--rot-tief); font-weight: 600; font-size: 1.25rem; pointer-events: none; }
 
 /* Arbeitsansicht */
+body.arbeitet .beispiel { display: none; }
 body.arbeitet { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
 #arbeit { position: relative; display: grid; min-height: 0; grid-template: "buehne" minmax(0, 1fr) "leiste" auto / minmax(0, 1fr); }
 #buehne { grid-area: buehne; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; background: #e8dfcf; outline: none; scrollbar-gutter: stable; }
@@ -60,6 +61,7 @@ body.arbeitet { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr
 .schwebe svg.symbol { width: 18px; height: 18px; }
 .schwebe.anweisung { background: var(--rot); border-color: var(--rot); color: #fff8ee; padding-left: 14px; }
 .schwebe.anweisung button { color: #ffe2a6; }
+#tipp { padding-right: 14px; }
 #auswahl { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 9; display: flex; gap: 2px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; padding: 4px; background: var(--blatt); border: 1px solid var(--linie-stark); border-radius: 10px; box-shadow: var(--schatten); }
 #auswahl::-webkit-scrollbar { display: none; }
 #auswahl .tat { flex: none; min-width: 58px; min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 4px 8px; border: 0; background: none; border-radius: 7px; font-size: .6875rem; font-weight: 600; cursor: pointer; white-space: nowrap; }

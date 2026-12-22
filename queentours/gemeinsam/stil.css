@@ -79,6 +79,10 @@ button { font: inherit; color: inherit; }
 .kopf .titel { margin: 0; font-weight: 600; font-size: 1.0625rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .kopf .luft { flex: 1; }
 
+/* Hinweis, solange das Beispiel gezeigt wird */
+.beispiel { display: flex; align-items: center; gap: 8px 14px; padding: 9px 16px; background: var(--gold-hauch); border-bottom: 1px solid #e9cf8e; font-size: .9375rem; line-height: 1.4; }
+.beispiel p { flex: 1; min-width: 0; }
+
 .unsichtbar { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Flächen */
@@ -90,6 +94,16 @@ button { font: inherit; color: inherit; }
 .karte > h2 + * { margin-top: 6px; }
 .reihe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .reihe.ende { justify-content: flex-end; }
+
+/* Zum Aufklappen: was man selten braucht */
+.mehr > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; min-height: 44px; padding-right: 28px; position: relative; cursor: pointer; list-style: none; font-weight: 600; border-radius: 6px; }
+.mehr > summary::-webkit-details-marker { display: none; }
+.mehr > summary::after { content: ""; position: absolute; right: 6px; top: calc(50% - 7px); width: 9px; height: 9px; border: solid var(--grau); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.mehr[open] > summary::after { top: calc(50% - 2px); transform: rotate(-135deg); }
+.mehr > summary .leise { font-weight: 400; }
+.karte.mehr { padding-top: 8px; padding-bottom: 8px; }
+.karte.mehr[open] { padding-bottom: 18px; }
+.karte.mehr > summary + * { margin-top: 6px; }
 
 /* Felder */
 .feld { display: grid; gap: 5px; min-width: 0; }
@@ -131,4 +145,4 @@ body:has(.fussleiste) #meldungen { bottom: calc(84px + env(safe-area-inset-botto
 #warten { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(246, 241, 231, .72); font-weight: 600; color: var(--rot-tief); cursor: progress; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
-@media print { .kopf, #meldungen { display: none; } }
+@media print { .kopf, .beispiel, #meldungen { display: none; } }

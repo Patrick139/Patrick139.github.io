@@ -19,7 +19,7 @@ const setze = (s, w) => s.replace(/\{(\w+)\}/g, (_, k) => w[k] ?? "");
 
 export const DATENFELD = "QueenToursRechnung";       // die Angaben stecken unsichtbar im PDF, damit sich eine Rechnung daraus wiederherstellen lässt
 
-export async function baueRechnung(r, { firma, bank, logo, stempel, spesen = false, mitStempel = true }) {
+export async function baueRechnung(r, { firma, bank, logo, stempel, spesen = false, mitStempel = true, beispiel = false }) {
   const lib = await pdfSchreiber(), { PDFDocument, rgb, PDFName, PDFHexString } = lib;
   const d = await PDFDocument.create(); d.registerFontkit(lib.schriftwerk);
   const [f, fett] = await Promise.all([schrift("Regular"), schrift("SemiBold")].map(async (b) => d.embedFont(await b, { subset: true, features: { tnum: true } })));
@@ -126,9 +126,11 @@ export async function baueRechnung(r, { firma, bank, logo, stempel, spesen = fal
   const seiten = d.getPages(), fuss1 = [firma.name, firma.strasse, [firma.plzOrt, land(firma.land, s)].filter(Boolean).join(", ")].filter(Boolean).join(", "), fuss2 = [firma.fn ? `${w.fb}: ${firma.fn}${firma.gericht ? ", " + firma.gericht : ""}` : "", firma.uid ? `${w.uid}: ${firma.uid}` : "", firma.email || au.email, firma.web].filter(Boolean).join("   ");
   seiten.forEach((p, i) => { blatt = p; linie(L, R, H - 58); text(fuss1, L, H - 44, { g: 7.6, c: GRAU }); text(fuss2, L, H - 33, { g: 7.6, c: GRAU }); if (seiten.length > 1) text(setze(w.seite, { n: i + 1, m: seiten.length }), R, H - 44, { g: 7.6, c: GRAU, rechts: true }); });
 
+  if (beispiel) for (const p of seiten) p.drawText("SAMPLE", { x: 112, y: 250, size: 118, font: fett, color: ROT, opacity: .1, rotate: lib.degrees(42) });          // damit niemand das Beispiel für eine echte Rechnung hält
+
   d.setTitle(`${titel} ${r.nummer || ""}`.trim()); d.setAuthor(firma.name || ""); d.setSubject(k.name || ""); d.setLanguage(s); d.setCreator("Queen Tours Werkzeuge"); d.setProducer("Queen Tours Werkzeuge");
   const { frueher, ...daten } = r;
-  d.context.lookup(d.context.trailerInfo.Info).set(PDFName.of(DATENFELD), PDFHexString.fromText(JSON.stringify(daten)));
+  if (!beispiel) d.context.lookup(d.context.trailerInfo.Info).set(PDFName.of(DATENFELD), PDFHexString.fromText(JSON.stringify(daten)));
   return d.save({ useObjectStreams: false });
 }
 
