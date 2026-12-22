@@ -1,0 +1,9 @@
+{
+  "name": "queentours-werkzeuge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fassung": "node tests/fassung.mjs",
+    "pruefen": "node tests/pruefe.mjs"
+  }
+}
