@@ -79,6 +79,10 @@ button { font: inherit; color: inherit; }
 .kopf .titel { margin: 0; font-weight: 600; font-size: 1.0625rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .kopf .luft { flex: 1; }
 
+/* Hinweis, solange das Beispiel gezeigt wird */
+.beispiel { display: flex; align-items: center; gap: 8px 14px; padding: 9px 16px; background: var(--gold-hauch); border-bottom: 1px solid #e9cf8e; font-size: .9375rem; line-height: 1.4; }
+.beispiel p { flex: 1; min-width: 0; }
+
 .unsichtbar { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Flächen */
@@ -131,4 +135,4 @@ body:has(.fussleiste) #meldungen { bottom: calc(84px + env(safe-area-inset-botto
 #warten { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(246, 241, 231, .72); font-weight: 600; color: var(--rot-tief); cursor: progress; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
-@media print { .kopf, #meldungen { display: none; } }
+@media print { .kopf, .beispiel, #meldungen { display: none; } }

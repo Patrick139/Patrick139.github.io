@@ -3,9 +3,9 @@
 //   kunden      ein Eintrag je Kunde
 //   rechnungen  ein Eintrag je Rechnung (auch Entwürfe)
 
-import { Hinweis } from "./basis.js";
+import { Hinweis, istBeispiel, BEISPIEL_ABLAGE } from "./basis.js";
 
-const NAME = "queentours", STAND = 1;
+const NAME = istBeispiel ? BEISPIEL_ABLAGE : "queentours", STAND = 1;
 let verbindung = null;
 let ersatz = null;                       // nur im Arbeitsspeicher, falls der Browser nichts speichern darf
 
@@ -61,8 +61,11 @@ export async function dauerhaftBehalten() {
   try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch { /* nicht wichtig */ }
 }
 
+// Erster Schritt jeder Seite: im Beispiel erfundene Daten anlegen, sonst Daten der ersten Fassung übernehmen
+export async function vorbereiten() { return istBeispiel ? (await import("./beispiel.js")).anlegen() : altdatenUebernehmen(); }
+
 // Übernimmt Stempel, Unterschrift und Ort aus der ersten Fassung des Unterschreiben-Werkzeugs (November 2026).
-export async function altdatenUebernehmen() {
+async function altdatenUebernehmen() {
   try {
     if (await werte.hole("altdaten_uebernommen")) return;
     for (const [alt, neu] of [["qt_stamp", "stempel"], ["qt_sig", "unterschrift"], ["qt_place", "ort"]]) {

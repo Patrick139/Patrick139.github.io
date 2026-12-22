@@ -1,6 +1,6 @@
 // Rechnungen schreiben, ausstellen, berichtigen, stornieren und als Liste ausgeben. Alles bleibt im Browser.
-import { $, $$, h, t, woerter, sprache, beiSprachwechsel, kopfzeile, symbol, melde, meldeFehler, warten, fenster, frage, verzoegert, ladeHerunter, kannTeilen, teile, waehleDateien, dateiName, dienstStarten, uebersetze, WURZEL } from "../gemeinsam/basis.js";
-import { werte, kunden, rechnungen, kenn, altdatenUebernehmen, dauerhaftBehalten, sicherungErstellen, speicherFehlt } from "../gemeinsam/daten.js";
+import { $, $$, h, t, woerter, sprache, beiSprachwechsel, kopfzeile, symbol, melde, meldeFehler, warten, fenster, frage, verzoegert, ladeHerunter, kannTeilen, teile, waehleDateien, dateiName, dienstStarten, uebersetze, istBeispiel, WURZEL } from "../gemeinsam/basis.js";
+import { werte, kunden, rechnungen, kenn, vorbereiten, dauerhaftBehalten, sicherungErstellen, speicherFehlt } from "../gemeinsam/daten.js";
 import { leinwand } from "../gemeinsam/bilder.js";
 import { pdfOeffnen, fehlendeZeichen } from "../gemeinsam/pdfwerk.js";
 import { excelDatei } from "../gemeinsam/excel.js";
@@ -90,7 +90,7 @@ function kopf(unter) { kopfzeile(unter ? { mitte: [h("a.knopf.rahmenlos.eng", { 
 function reiter(aktiv) { return h("nav.reiter", {}, ["rechnungen", "kunden"].map((n) => h("a", { href: n === "kunden" ? "#kunden" : "#liste", "aria-current": n === aktiv ? "page" : null }, t("reiter_" + n)))); }
 function zeigeOhneFirma() {
   kopf();
-  ort.replaceChildren(h("div.seite.schmal", {}, h("section.karte.hinweis", {}, h("h2", {}, t("firma_fehlt")), h("p", {}, t("firma_fehlt_text")), h("a.knopf.haupt", { href: new URL("einstellungen/?von=rechnung/", WURZEL).href, style: { marginTop: "12px" } }, t("zu_einstellungen")))));
+  ort.replaceChildren(h("div.seite.schmal", {}, h("section.karte.hinweis", {}, h("h2", {}, t("firma_fehlt")), h("p", {}, t("firma_fehlt_text")), h("div.reihe", { style: { marginTop: "12px" } }, h("a.knopf.haupt", { href: new URL("einstellungen/?von=rechnung/", WURZEL).href }, t("zu_einstellungen")), h("a.knopf", { href: "?beispiel", id: "beispielansehen" }, t("beispiel_ansehen"))))));
 }
 
 /* ================= Liste ================= */
@@ -118,13 +118,13 @@ function zeigeListe() {
   };
   const unten = h("div.reihe.unten", {},
     h("button.knopf", { type: "button", id: "excel", disabled: !ausgestellt().length, onclick: excelListe }, symbol("tabelle"), t("excel")),
-    h("button.knopf", { type: "button", id: "einlesen", onclick: () => waehleDateien({ accept: "application/pdf,.pdf", mehrere: true }).then(pdfsEinlesen) }, symbol("datei"), t("einlesen")),
-    h("button.knopf", { type: "button", id: "sichern", onclick: sichern }, symbol("sichern"), t("sicherung")));
+    istBeispiel ? null : h("button.knopf", { type: "button", id: "einlesen", onclick: () => waehleDateien({ accept: "application/pdf,.pdf", mehrere: true }).then(pdfsEinlesen) }, symbol("datei"), t("einlesen")),
+    istBeispiel ? null : h("button.knopf", { type: "button", id: "sichern", onclick: sichern }, symbol("sichern"), t("sicherung")));
   ort.replaceChildren(h("div.seite", {}, reiter("rechnungen"),
     h("div.listenkopf", {}, h("a.knopf.haupt", { href: "#neu", id: "neu" }, symbol("plus"), t("neu")),
       jahre.length > 1 ? h("div.marken", {}, [...jahre, ""].map((j) => h("button.marke", { type: "button", "aria-pressed": String(z.jahr === j), onclick: () => { z.jahr = j; zeigeListe(); } }, j || t("alle_jahre")))) : null,
       h("div.suche", {}, symbol("lupe"), suche)),
-    wichtig.length ? offen : null, tafel, unten, h("p.leise.klein", { id: "sicherungsrat", style: { marginTop: "10px" } })));
+    wichtig.length ? offen : null, tafel, unten, istBeispiel ? null : h("p.leise.klein", { id: "sicherungsrat", style: { marginTop: "10px" } })));
   fuelle();
   werte.hole("letzte_sicherung").then((w) => { const p = $("#sicherungsrat"); if (!p) return; p.textContent = t("sicherung_rat", { wann: w ? tagText(w.slice(0, 10)) : t("nie") }); p.classList.toggle("dringend", ausgestellt().filter((r) => (r.ausgestelltAm || r.geaendert || "") > (w || "")).length >= 5); });
 }
@@ -225,7 +225,7 @@ async function neueRechnung(k, aus = null) {
 /* ================= Vorschau (dasselbe PDF, das gespeichert wird) ================= */
 let vorschau = null, jetztSichern = null;
 // Ausgestellte Rechnungen behalten Anschrift und Bankverbindung vom Tag der Ausstellung
-const unterlagen = (r) => ({ firma: (r.absender && r.absender.firma) || z.firma, bank: (r.absender && r.absender.bank) || z.bank || {}, logo: z.logo, stempel: z.stempel, spesen: !!r.spesen, mitStempel: r.stempel !== false });
+const unterlagen = (r) => ({ firma: (r.absender && r.absender.firma) || z.firma, bank: (r.absender && r.absender.bank) || z.bank || {}, logo: z.logo, stempel: z.stempel, spesen: !!r.spesen, mitStempel: r.stempel !== false, beispiel: istBeispiel });
 function macheVorschau(ziel) {
   let lauf = 0, zu = false;
   const zeichne = async (r) => {
@@ -432,7 +432,7 @@ addEventListener("visibilitychange", () => { if (document.hidden) { if (jetztSic
 addEventListener("pageshow", (e) => { if (e.persisted) laden().then(weg).catch(meldeFehler); });
 beiSprachwechsel(() => weg());
 (async () => {
-  await altdatenUebernehmen(); await laden(); uebersetze(); await weg();
+  await vorbereiten(); await laden(); uebersetze(); await weg();
   if (await speicherFehlt()) melde(t("speicher_fehlt"), { fehler: true, dauer: 0 });
   document.body.dataset.bereit = "1"; dienstStarten(); dauerhaftBehalten();
 })().catch(meldeFehler);

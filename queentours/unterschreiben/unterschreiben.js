@@ -1,6 +1,6 @@
 // Unterlagen stempeln und unterschreiben. PDF, Stempel und Unterschrift bleiben im Browser.
-import { $, $$, h, t, woerter, sprache, beiSprachwechsel, kopfzeile, symbol, melde, meldeFehler, warten, fenster, frage, verzoegert, ladeHerunter, kannTeilen, teile, waehleDateien, dateiName, dienstStarten, uebersetze, WURZEL } from "../gemeinsam/basis.js";
-import { werte, kenn, altdatenUebernehmen, dauerhaftBehalten } from "../gemeinsam/daten.js";
+import { $, $$, h, t, woerter, sprache, beiSprachwechsel, kopfzeile, symbol, melde, meldeFehler, warten, fenster, frage, verzoegert, ladeHerunter, kannTeilen, teile, waehleDateien, dateiName, dienstStarten, uebersetze, istBeispiel, WURZEL } from "../gemeinsam/basis.js";
+import { werte, kenn, vorbereiten, dauerhaftBehalten } from "../gemeinsam/daten.js";
 import { bildLaden, leinwand, zuschneiden, einfaerben, datenUrlZuBytes } from "../gemeinsam/bilder.js";
 import { pdfOeffnen, pdfSchreiber, schrift, fehlendeZeichen, ZEILENHOEHE, GRUNDLINIE } from "../gemeinsam/pdfwerk.js";
 import { findeStellen } from "./stellen.js";
@@ -20,7 +20,7 @@ woerter({
     gespeichert: "저장했어요", wo: "다운로드 폴더에 있어요.", wie: "Gmail에서 ‘답장’을 누르고 이 파일을 첨부하세요.", naechstes: "다음 PDF 열기 ({n}개 남음)", weiter_bearbeiten: "계속 편집하기", gesendet: "보냈어요.",
     als_bild: "이 PDF는 편집이 잠겨 있어서, 인쇄한 것처럼 이미지로 저장했어요.",
     hand_titel: "손가락이나 마우스로 서명하세요", hand_leeren: "지우기", hand_merken: "내 서명으로 저장하기",
-    kennwort_titel: "비밀번호가 필요한 PDF예요", kennwort_text: "보낸 사람이 알려 준 비밀번호를 입력하세요.", kennwort_falsch: "비밀번호가 맞지 않아요. 다시 입력하세요.", oeffnen: "열기",
+    kennwort_titel: "비밀번호가 필요한 PDF예요", kennwort_text: "보낸 사람이 알려 준 비밀번호를 입력하세요.", kennwort_falsch: "비밀번호가 맞지 않아요. 다시 입력하세요.", oeffnen: "열기", beispiel_oeffnen: "예시 서류 열기", beispiel_pdf: "호텔이 보낸 것처럼 만든 예시예요. 도장을 찍어 보세요.", beispiel_tipp: "먼저 ‘도장+서명’을 누르세요",
     f_pdf_kaputt: "‘{name}’을(를) 열 수 없어요. 파일이 손상됐거나 PDF가 아니에요.", f_nicht_passend: "PDF나 사진(JPG, PNG)만 열 수 있어요.",
     wie_zuletzt: "지난번 PDF와 같은 자리에 넣을까요?", uebernehmen: "넣기", auf_allen: "모두 {n}개 페이지에 넣었어요.", schriftzeichen: "이 글자는 글꼴에 없어서 이미지로 넣어요: {z}"
   },
@@ -38,7 +38,7 @@ woerter({
     gespeichert: "Gespeichert", wo: "Die Datei liegt im Ordner Downloads.", wie: "In Gmail auf „Antworten“ drücken und diese Datei anhängen.", naechstes: "Nächstes PDF öffnen (noch {n})", weiter_bearbeiten: "Weiter bearbeiten", gesendet: "Gesendet.",
     als_bild: "Dieses PDF ist gegen Änderungen gesperrt. Es wurde wie ein Ausdruck als Bild gespeichert.",
     hand_titel: "Mit Finger oder Maus unterschreiben", hand_leeren: "Leeren", hand_merken: "Als meine Unterschrift merken",
-    kennwort_titel: "Dieses PDF braucht ein Kennwort", kennwort_text: "Das Kennwort eingeben, das der Absender mitgeteilt hat.", kennwort_falsch: "Das Kennwort stimmt nicht. Bitte nochmals eingeben.", oeffnen: "Öffnen",
+    kennwort_titel: "Dieses PDF braucht ein Kennwort", kennwort_text: "Das Kennwort eingeben, das der Absender mitgeteilt hat.", kennwort_falsch: "Das Kennwort stimmt nicht. Bitte nochmals eingeben.", oeffnen: "Öffnen", beispiel_oeffnen: "Beispiel öffnen", beispiel_pdf: "Ein erfundener Hotelvertrag zum Ausprobieren.", beispiel_tipp: "Zuerst auf „Beides“ tippen",
     f_pdf_kaputt: "„{name}“ lässt sich nicht öffnen. Die Datei ist beschädigt oder kein PDF.", f_nicht_passend: "Es lassen sich nur PDFs und Fotos (JPG, PNG) öffnen.",
     wie_zuletzt: "An denselben Stellen stempeln wie beim letzten PDF?", uebernehmen: "Übernehmen", auf_allen: "Auf {n} Seiten eingefügt.", schriftzeichen: "Diese Zeichen fehlen in der Schrift und werden als Bild eingesetzt: {z}"
   }
@@ -70,8 +70,10 @@ async function zeigeStart() {
       h("a.knopf", { href: new URL("einstellungen/?von=unterschreiben/", WURZEL).href, style: { marginTop: "12px" } }, t("zu_einstellungen"))) : null,
     h("section.ablage", {},
       blattBild(),
-      h("button.knopf.haupt", { type: "button", id: "oeffnen", onclick: () => dateienWaehlen() }, symbol("datei"), t("pdf_oeffnen")),
-      h("p.leise", {}, t(matchMedia("(pointer: coarse)").matches ? "ablage_handy" : "ablage"))),
+      istBeispiel ? h("button.knopf.haupt", { type: "button", id: "beispieloeffnen", onclick: async () => { warten(true); try { await dateiOeffnen(await (await import("../gemeinsam/beispiel.js")).vertrag()); } catch (e) { meldeFehler(e); } finally { warten(false); } } }, symbol("datei"), t("beispiel_oeffnen")) : null,
+      istBeispiel ? h("p.leise", {}, t("beispiel_pdf")) : null,
+      h("button.knopf" + (istBeispiel ? ".rahmenlos" : ".haupt"), { type: "button", id: "oeffnen", onclick: () => dateienWaehlen() }, istBeispiel ? null : symbol("datei"), t(istBeispiel ? "anderes" : "pdf_oeffnen")),
+      istBeispiel ? null : h("p.leise", {}, t(matchMedia("(pointer: coarse)").matches ? "ablage_handy" : "ablage"))),
     h("section.karte", {}, h("ol.schritte", {}, h("li", {}, t("schritt1")), h("li", {}, t("schritt2")), h("li", {}, t("schritt3")))),
     h("p.leise.klein", { style: { textAlign: "center" } }, t("privat"))
   ].filter(Boolean));
@@ -261,6 +263,7 @@ function lotseZeigen() {
     lotse.replaceChildren(h("div.schwebe.anweisung", { id: "anweisung" }, h("span", {}, t(z.modus.werkzeug === "text" && !z.modus.text ? "texte_hinweis" : "setzen")), h("button", { type: "button", onclick: () => setzeModus(null) }, t("abbrechen"))));
     return;
   }
+  if (istBeispiel && !z.objekte.length) { lotse.replaceChildren(h("div.schwebe.anweisung", { id: "tipp" }, t("beispiel_tipp"))); return; }
   const m = z.seiten.length, n = m ? aktuelleSeite().nr : 1;
   const teile = [];
   if (m > 1) teile.push(h("div.schwebe", {},
@@ -754,7 +757,7 @@ async function bilderLaden() {
 }
 beiSprachwechsel(() => { if (z.doc) { kopfArbeit(); baueLeiste(); lotseZeigen(); auswahlZeigen(); } else zeigeStart(); });
 const bereit = (async () => {
-  await altdatenUebernehmen();
+  await vorbereiten();
   await bilderLaden();
   z.groessen = { ...VORGABE, ...(await werte.hole("groessen", {})) };
   z.bausteine = await werte.hole("bausteine", []);

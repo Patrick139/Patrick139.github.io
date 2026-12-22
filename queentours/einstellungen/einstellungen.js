@@ -1,6 +1,6 @@
 // Einstellungen für alle Werkzeuge: Bilder, Firma, Bank, Personen, Vorgaben, Sicherung
-import { $, h, t, woerter, kopfzeile, symbol, beiSprachwechsel, uebersetze, dienstStarten, melde, meldeFehler, warten, frage, waehleDateien, ladeHerunter, verzoegert, WURZEL } from "../gemeinsam/basis.js";
-import { werte, kunden, rechnungen, altdatenUebernehmen, dauerhaftBehalten, sicherungErstellen, sicherungEinspielen, speicherFehlt } from "../gemeinsam/daten.js";
+import { $, h, t, woerter, kopfzeile, symbol, beiSprachwechsel, uebersetze, dienstStarten, melde, meldeFehler, warten, frage, waehleDateien, ladeHerunter, verzoegert, istBeispiel, beispielBeenden, WURZEL } from "../gemeinsam/basis.js";
+import { werte, kunden, rechnungen, vorbereiten, dauerhaftBehalten, sicherungErstellen, sicherungEinspielen, speicherFehlt } from "../gemeinsam/daten.js";
 import { bildAufbereiten } from "../gemeinsam/bilder.js";
 import { ibanGueltig, ibanSchoen, heute, datumText } from "../rechnung/logik.js";
 
@@ -96,7 +96,8 @@ async function allesLoeschen() {
 }
 beiSprachwechsel(zeige);
 (async () => {
-  await altdatenUebernehmen(); await laden(); uebersetze(); zeige();
+  if (istBeispiel) return beispielBeenden(new URL("einstellungen/", WURZEL).href);          // hier geht es immer um die echten Daten
+  await vorbereiten(); await laden(); uebersetze(); zeige();
   if (await speicherFehlt()) melde(t("speicher_fehlt"), { fehler: true, dauer: 0 });
   document.body.dataset.bereit = "1"; dienstStarten(); dauerhaftBehalten();
 })().catch(meldeFehler);
