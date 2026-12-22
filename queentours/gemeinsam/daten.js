@@ -3,7 +3,7 @@
 //   kunden      ein Eintrag je Kunde
 //   rechnungen  ein Eintrag je Rechnung (auch Entwürfe)
 
-import { Hinweis, istBeispiel, BEISPIEL_ABLAGE } from "./basis.js";
+import { Hinweis, istBeispiel, melde, t, BEISPIEL_ABLAGE } from "./basis.js";
 
 const NAME = istBeispiel ? BEISPIEL_ABLAGE : "queentours", STAND = 1;
 let verbindung = null;
@@ -25,7 +25,6 @@ function oeffnen() {
     r.onerror = () => nein(r.error);
   }).catch((e) => { console.warn("Speicher gesperrt, arbeite nur im Arbeitsspeicher:", e); ersatz ??= { werte: new Map(), kunden: new Map(), rechnungen: new Map() }; return null; });
 }
-export async function speicherFehlt() { await oeffnen(); return !!ersatz; }
 
 async function lauf(laden, art, fn) {
   const d = await oeffnen();
@@ -62,7 +61,10 @@ export async function dauerhaftBehalten() {
 }
 
 // Erster Schritt jeder Seite: im Beispiel erfundene Daten anlegen, sonst Daten der ersten Fassung übernehmen
-export async function vorbereiten() { return istBeispiel ? (await import("./beispiel.js")).anlegen() : altdatenUebernehmen(); }
+export async function vorbereiten() {
+  await oeffnen(); if (ersatz) melde(t("speicher_fehlt"), { fehler: true, dauer: 0 });
+  return istBeispiel ? (await import("./beispiel.js")).anlegen() : altdatenUebernehmen();
+}
 
 // Übernimmt Stempel, Unterschrift und Ort aus der ersten Fassung des Unterschreiben-Werkzeugs (November 2026).
 async function altdatenUebernehmen() {

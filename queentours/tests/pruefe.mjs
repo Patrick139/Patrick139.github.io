@@ -5,13 +5,13 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { readFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as L from "../rechnung/logik.js";
-import { pruefsumme, eingetragen } from "./fassung.mjs";
+import { pruefsumme, eingetragen, kernDateien } from "./fassung.mjs";
 
 const HIER = fileURLToPath(new URL("../", import.meta.url)), WURZEL = fileURLToPath(new URL("../../", import.meta.url));
 const { chromium } = createRequire(process.env.PLAYWRIGHT_ORT || import.meta.url)("playwright");
@@ -66,7 +66,7 @@ async function einrichtungsdatei() {
   };
   const p = join(ORDNER, "einrichtung.json"); writeFileSync(p, JSON.stringify(d)); return { pfad: p, daten: d };
 }
-async function einrichten(f) { await f.auf("einstellungen/"); await waehle(f.s, "#einrichten", E.pfad); await f.s.waitForFunction(() => document.querySelector("#firma-name") && document.querySelector("#firma-name").value); }
+async function einrichten(f) { await f.auf("einstellungen/"); await waehle(f.s, "#einrichten", E.pfad); await f.s.waitForSelector("#los-rechnung"); await f.s.keyboard.press("Escape"); assert(await f.s.inputValue("#firma-name")); }
 async function vertrag(name, { seiten = 2, dreh = 0, versatz = false, schutz = null, signiert = false } = {}) {
   const d = await P.PDFDocument.create(), f = await d.embedFont(P.StandardFonts.Helvetica);
   for (let i = 1; i <= seiten; i++) {
@@ -95,6 +95,7 @@ const setze = async (f, werkzeug, seite, x, y) => {
 };
 const stand = (f) => f.s.evaluate(() => window.__werkzeug.z.objekte.map((o) => ({ art: o.art, bild: o.bild, nr: o.nr, x: o.x, y: o.y, b: o.b, h: o.h, text: o.text })));
 const auf = (s, id) => s.locator(`#${id}:not([open]) > summary`).click();          // Abschnitt aufklappen
+const formular = async (s) => { await s.waitForSelector("#f-nummer", { state: "attached" }); if (!(await s.isVisible("#f-nummer"))) await auf(s, "rechnungsdaten"); };          // Nummer und Datum sind eingeklappt, sobald der Kunde schon eine Rechnung hat
 const mitte = (o) => [o.nr, Math.round(o.x + o.b / 2), Math.round(o.y + o.h / 2)];
 
 /* ---------- Abschnitte ---------- */
@@ -109,19 +110,16 @@ const abschnitte = {
     assert.deepEqual(L.ausTabelle("261112\t20\t1\t1695\t33 900,00\n261113(B)\t29\t1\t428\t12 412,00").map((x) => [x.text, x.pax, x.stay, x.preis]), [["261112", 20, 1, 1695], ["261113(B)", 29, 1, 428]]);
     assert.equal(L.ausTabelle("nur ein Text"), null);
   },
-  "sprachen": async () => {
-    const dateien = ["gemeinsam/basis.js", "start.js", "einstellungen/einstellungen.js", "rechnung/rechnung.js", "unterschreiben/unterschreiben.js"], gemeinsam = new Set();
-    for (const d of dateien) {
-      const q = readFileSync(HIER + d, "utf8"), eigene = new Set(gemeinsam); let n = 0;
-      for (const m of q.matchAll(/woerter\((\{\s*ko: \{[\s\S]*?\n  \}\n\}|\{\s*\n  ko: [\s\S]*?\n\})\);/g)) {
-        const w = new Function("return " + m[1])(), ko = Object.keys(w.ko).sort(), de = Object.keys(w.de).sort(); n++;
-        assert.deepEqual(ko, de, d + ": Koreanisch und Deutsch haben nicht dieselben Einträge");
-        for (const s of ["ko", "de"]) for (const [k, v] of Object.entries(w[s])) assert(String(v).trim(), `${d}: ${s}.${k} ist leer`);
-        for (const k of ko) { const f = (x) => [...String(x).matchAll(/\{([a-z]\w*)\}/g)].map((y) => y[1]).sort().join(); assert.equal(f(w.ko[k]), f(w.de[k]), `${d}: Platzhalter in ${k}`); eigene.add(k); if (d.startsWith("gemeinsam")) gemeinsam.add(k); }
+  "sprachen": async () => {      // jeder Text in beiden Sprachen und mit denselben Platzhaltern; keiner fehlt, keiner bleibt übrig
+    const gemeinsam = (await import("../gemeinsam/texte.js")).default, js = (o) => readdirSync(HIER + o).filter((d) => d.endsWith(".js") && d !== "texte.js" && d !== "sw.js").map((d) => readFileSync(join(HIER, o, d), "utf8")).join("\n");
+    const platzhalter = (x) => [...x.matchAll(/\{([a-z]\w*)\}/g)].map((y) => y[1]).sort().join(), alles = ["gemeinsam", ".", "unterschreiben", "rechnung", "einstellungen"].map(js).join("\n");
+    for (const o of ["gemeinsam", ".", "unterschreiben", "rechnung", "einstellungen"]) {
+      const texte = (await import(`../${o}/texte.js`)).default, q = o === "gemeinsam" ? alles : js(o), anfang = [...q.matchAll(/"(\w+_)" \+/g)].map((m) => m[1]), ende = [...q.matchAll(/\+ "(_\w+)"/g)].map((m) => m[1]);
+      for (const [k, v] of Object.entries(texte)) {
+        assert(v.length === 2 && v.every((x) => x.trim()), `${o}: „${k}“ fehlt in einer Sprache`); assert.equal(platzhalter(v[0]), platzhalter(v[1]), `${o}: Platzhalter in „${k}“`);
+        assert(new RegExp(`["'#.]${k}["'.]`).test(q) || anfang.some((x) => k.startsWith(x)) || ende.some((x) => k.endsWith(x)), `${o}: „${k}“ wird nirgends gebraucht`);
       }
-      if (d === "gemeinsam/basis.js") { const w = new Function("return " + q.match(/const buch = (\{[\s\S]*?\n\});/)[1])(); n++; assert.deepEqual(Object.keys(w.ko).sort(), Object.keys(w.de).sort(), d); for (const k of Object.keys(w.ko)) { gemeinsam.add(k); eigene.add(k); } }
-      assert(n, d + ": keine Wörterliste gefunden");
-      for (const m of q.matchAll(/\bt\("([a-z]\w*)"[,)]|\b(?:tTitel|titel|t): "([a-z]\w*)"/g)) { const k = m[1] || m[2]; assert(eigene.has(k), `${d}: Text „${k}“ fehlt`); }
+      for (const m of q.matchAll(/\bt\("([a-z]\w*)"[,)]|\b(?:tTitel|titel|t): "([a-z]\w*)"/g)) assert((m[1] || m[2]) in texte || (m[1] || m[2]) in gemeinsam || o === "gemeinsam", `${o}: Text „${m[1] || m[2]}“ fehlt`);
     }
   },
   "privates": async () => {      // Das Verzeichnis ist öffentlich: keine echten Firmen-, Bank- oder Kundendaten
@@ -134,7 +132,10 @@ const abschnitte = {
       assert(!/data:image\/(png|jpeg);base64,[A-Za-z0-9+/]{400}/.test(q), d + ": eingebettetes Bild");
     }
   },
-  "fassung": async () => { assert(eingetragen().endsWith(pruefsumme()), "sw.js trägt eine alte Fassung. Bitte node tests/fassung.mjs ausführen."); },
+  "fassung": async () => {
+    const kern = kernDateien(); for (const o of ["", "gemeinsam/", "unterschreiben/", "rechnung/", "einstellungen/"]) for (const d of readdirSync(HIER + o)) if (/\.(js|css|html)$/.test(d) && d !== "sw.js") assert(kern.includes(o + d), `sw.js: ${o + d} fehlt in der Liste KERN und wäre ohne Internet nicht da`);
+    assert(eingetragen().endsWith(pruefsumme()), "sw.js trägt eine alte Fassung. Bitte node tests/fassung.mjs ausführen.");
+  },
   "start": async () => {
     for (const sprache of ["de-AT", "ko-KR"]) { const f = await fenster({ sprache }); await f.auf(""); assert(await f.s.isVisible("#zuerst")); assert.equal(await f.s.getAttribute("html", "lang"), sprache.slice(0, 2)); await einrichten(f); await f.auf(""); assert(!(await f.s.isVisible("#zuerst"))); assert(await f.s.isVisible(".logo")); await f.s.click("#sprachknopf"); assert.equal(await f.s.getAttribute("html", "lang"), sprache === "de-AT" ? "ko" : "de"); await f.zu(); }
   },
@@ -163,8 +164,9 @@ const abschnitte = {
     await setze(f, "stempel", 1, 480, 780); await f.s.click("#tat-alle"); const o = await stand(f); assert.deepEqual(o.map((x) => x.nr), [1, 2, 3]);
     const a = await lade(f.s, "#speichern"), e = await lies(f.s, a.bytes, o.map(mitte)); assert.deepEqual(e.farben, ["rot", "rot", "rot"]);
     await f.s.click("#naechstes"); await f.s.waitForFunction(() => window.__werkzeug.z.name === "Foto.pdf"); await setze(f, "unterschrift", 1, 300, 60);
-    const b = await lade(f.s, "#speichern"); assert.equal(b.name, "Foto_signed.pdf"); assert.deepEqual((await lies(f.s, b.bytes, [mitte((await stand(f))[0]), [1, 420, 300]])).farben, ["blau", "gruen"]);
-    await f.zu();
+    const b = await lade(f.s, "#speichern"); assert.equal(b.name, "Foto_signed.pdf"); assert.deepEqual((await lies(f.s, b.bytes, [mitte((await stand(f))[0]), [1, 420, 300]])).farben, ["blau", "gruen"]); await f.s.click("#weiterbearbeiten");
+    // was sich nicht öffnen lässt, wird gemeldet und übersprungen
+    const schlecht = join(ORDNER, "schlecht.pdf"); writeFileSync(schlecht, "nichts"); await waehle(f.s, "#anderes", [schlecht, foto]); await f.s.waitForFunction(() => window.__werkzeug.z.name === "Foto.pdf" && !window.__werkzeug.z.objekte.length); assert(await f.s.isVisible(".meldung.fehler")); f.fehler.length = 0; await f.zu();
   },
   "unterschreiben: gedreht und verschoben": async () => {
     const f = await fenster(); await einrichten(f);
@@ -192,14 +194,51 @@ const abschnitte = {
     await f.s.evaluate(() => { const m = document.createElement("form"); m.id = "teil"; m.method = "post"; m.enctype = "multipart/form-data"; m.action = "/queentours/unterschreiben/empfangen"; m.innerHTML = '<input type="file" name="dateien" multiple>'; document.body.append(m); });
     const teil = async (name) => ({ name, mimeType: "application/pdf", buffer: readFileSync(await vertrag("teil.pdf")) });          // als Inhalt, weil Chrome Pfade mit Umlaut je nach Umgebung nicht findet
     await f.s.setInputFiles("#teil input", [await teil("Aus Gmail ü.pdf"), await teil("호텔 계약서.pdf")]); await f.s.evaluate(() => document.querySelector("#teil").submit());
-    await f.s.waitForFunction(() => window.__werkzeug && window.__werkzeug.z.name === "Aus Gmail ü.pdf"); assert.deepEqual(await f.s.evaluate(() => window.__werkzeug.z.reihe.map((d) => d.name)), ["호텔 계약서.pdf"]); assert.equal(new URL(f.s.url()).search, ""); await f.zu();
+    await f.s.waitForFunction(() => window.__werkzeug && window.__werkzeug.z.name === "Aus Gmail ü.pdf"); assert.deepEqual(await f.s.evaluate(() => window.__werkzeug.z.reihe.map((d) => d.name)), ["호텔 계약서.pdf"]); assert.equal(new URL(f.s.url()).search, "");
+    // liegt noch angefangene Arbeit da, wird zuerst gefragt
+    await setze(f, "beides", 2, 200, 600); await f.s.waitForTimeout(900); await f.auf("unterschreiben/"); assert(await f.s.isVisible("#weiter")); await f.s.click("#oeffnen"); await f.s.waitForSelector("dialog .haupt"); await f.s.keyboard.press("Escape"); await f.s.click("#weiter"); await f.s.waitForSelector(".blattseite canvas"); assert.equal((await stand(f)).length, 2); await f.zu();
+  },
+  "unterschreiben: Formularfelder verdecken nichts": async () => {      // Felder und Anmerkungen liegen in jedem PDF-Programm über der Seite; ein Stempel darauf wäre sonst dahinter
+    const f = await fenster(), { s } = f; await einrichten(f);
+    for (const [name, ohneBild, wert] of [["Feld.pdf", false, ""], ["Feld ohne Bild.pdf", true, "Wert"]]) {
+      const d = await P.PDFDocument.create(), blatt = d.addPage([595, 842]), n = (x) => P.PDFName.of(x), gruen = P.rgb(0, .55, 0), feld = d.getForm().createTextField("feld"), anderes = d.getForm().createTextField("anderes");
+      if (wert) feld.setText(wert); feld.addToPage(blatt, { x: 150, y: 400, width: 250, height: 120, backgroundColor: gruen }); anderes.addToPage(blatt, { x: 150, y: 100, width: 250, height: 40, backgroundColor: gruen });
+      if (ohneBild) for (const w of feld.acroField.getWidgets()) w.dict.delete(n("AP"));
+      const pfad = join(ORDNER, name); writeFileSync(pfad, await d.save({ updateFieldAppearances: false })); await f.auf("unterschreiben/"); await oeffne(f, pfad); await setze(f, "stempel", 1, 270, 380); await setze(f, "text", 1, 160, 420); await s.keyboard.type("Lage"); await s.keyboard.press("Escape");
+      const o = (await stand(f))[0], a = await lade(s, "#speichern"), e = await lies(s, a.bytes, [mitte(o), [1, 390, 720]]); assert.deepEqual(e.farben, ["rot", "gruen"], name); assert.match(e.seiten[0], ohneBild ? /Lage/ : /^\s*Lage/); assert.equal(await s.locator(".erledigt .hinweis").count(), ohneBild ? 1 : 0, name); await s.click("#weiterbearbeiten");
+      if (!ohneBild) assert.deepEqual((await P.PDFDocument.load(a.bytes)).getForm().getFields().map((x) => x.getName()), ["anderes"], "nur das Feld unter dem Stempel ist festgedruckt");
+    }
+    f.fehler.length = 0; await f.zu();
+  },
+  "unterschreiben: Bedienung": async () => {
+    const f = await fenster({ hoehe: 700 }), { s } = f, z = (tun) => s.evaluate(tun); await einrichten(f); await f.auf("unterschreiben/"); await oeffne(f, await vertrag("Bedienung.pdf"));
+    // Haken: mehrere hintereinander, beendet wird mit „Fertig“
+    await setze(f, "haken", 1, 100, 200); assert.equal(await s.innerText("#anweisung button"), "Fertig"); await s.click("#anweisung button"); assert.equal((await stand(f)).length, 1);
+    // ein Datum bleibt ein Datum, solange man es nicht ändert
+    await setze(f, "datum", 1, 100, 260); await s.click("#tat-aendern"); await s.keyboard.press("Escape"); assert.equal(await z(() => window.__werkzeug.z.objekte[1].datum), 0); await s.click("#tat-form"); assert.match((await stand(f))[1].text, /^\d\d\.\d\d\.\d{4}$/); await s.click("#tat-aendern"); await s.keyboard.type("!"); await s.keyboard.press("Escape"); assert.equal(await z(() => window.__werkzeug.z.objekte[1].datum), undefined);
+    // die Leiste verdeckt den Eintrag nicht
+    await s.click("#w-stempel"); const b = await s.locator("#buehne").boundingBox(); await s.mouse.click(b.x + b.width / 2, b.y + b.height - 50); assert(await s.locator("#auswahl.oben").count(), "Leiste muss nach oben ausweichen"); await setze(f, "stempel", 1, 300, 420); assert.equal(await s.locator("#auswahl.oben").count(), 0);
+    // Tastatur: koreanische Belegung, setzen ohne Maus
+    await z(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "ㅋ", code: "KeyZ", ctrlKey: true, bubbles: true }))); assert.equal((await stand(f)).length, 3); await s.click("#w-unterschrift"); await s.focus("#buehne"); await s.keyboard.press("Enter"); assert.equal((await stand(f)).length, 4); await s.keyboard.press("Shift+ArrowDown"); await s.waitForTimeout(450);
+    // zweimal gedrückt: trotzdem nur eine Datei
+    let n = 0; s.on("download", () => n++); await z(() => { const k = document.querySelector("#speichern"); k.click(); k.click(); }); await s.waitForSelector("#weiterbearbeiten"); await s.waitForTimeout(300); assert.equal(n, 1); await s.click("#weiterbearbeiten");
+    // eine kaputte Datei lässt die angefangene Arbeit in Ruhe
+    await setze(f, "haken", 1, 200, 200); await s.keyboard.press("Escape"); await s.waitForTimeout(900); const kaputt = join(ORDNER, "kaputt2.pdf"); writeFileSync(kaputt, "kein pdf"); const [w] = await Promise.all([s.waitForEvent("filechooser"), (async () => { await s.click("#anderes"); await s.click("dialog .haupt"); })()]); await w.setFiles(kaputt); await s.waitForSelector(".meldung.fehler"); await f.auf("unterschreiben/"); assert(await s.isVisible("#weiter"));
+    // mit neuem Stempel aus den Einstellungen zurück
+    await s.evaluate(async () => { const { werte } = await import("/queentours/gemeinsam/daten.js"); await werte.loesche("stempel"); dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); }); await s.waitForSelector(".karte.hinweis a"); f.fehler.length = 0; await f.zu();
+  },
+  "unterschreiben: senden am Handy": async () => {
+    const f = await fenster({ mobil: true }), { s } = f; await f.kx.addInitScript(() => { navigator.canShare = () => true; navigator.share = async (d) => { window.__geteilt = [d.files[0].name, d.title]; }; }); await einrichten(f); await f.auf("unterschreiben/"); await oeffne(f, await vertrag("Vertrag.pdf")); await setze(f, "beides", 2, 200, 600);
+    for (const k of await s.locator(".kopf button, .kopf a").all()) assert((await k.innerText()) || (await k.getAttribute("aria-label")), "Knopf ohne Namen"); await lade(s, "#speichern"); await s.click("#senden.haupt"); await s.waitForSelector(".erledigt", { state: "detached" }); assert.deepEqual(await s.evaluate(() => window.__geteilt), ["Vertrag_signed.pdf", "Vertrag_signed"]);
+    // eine Meldung verdeckt die Werkzeuge nicht
+    await s.evaluate(async () => { const { melde } = await import("/queentours/gemeinsam/basis.js"); melde("Probe"); }); const m = await s.locator(".meldung").boundingBox(), l = await s.locator("#leiste").boundingBox(); assert(m.y + m.height <= l.y, "Meldung liegt über den Werkzeugen"); await f.zu();
   },
   "alte Adresse und alte Daten": async () => {
     const f = await fenster(); await f.s.goto(BASIS + "gemeinsam/bibliotheken/LIZENZEN.html"); await f.s.evaluate(([a, b]) => { localStorage.setItem("qt_stamp", a); localStorage.setItem("qt_sig", b); localStorage.setItem("qt_place", "Graz"); localStorage.setItem("qt_lang", "ko"); }, [E.daten.werte.stempel, E.daten.werte.unterschrift]);
     await f.s.goto(HEIM + "unterschreiben/"); await f.s.waitForURL(BASIS + "unterschreiben/"); await f.s.waitForSelector('body[data-bereit="1"]'); await oeffne(f, await vertrag("Alt.pdf")); assert(await f.s.isVisible("#w-beides")); assert.equal(await f.s.evaluate(() => window.__werkzeug.z.ort), "Graz"); assert.equal(await f.s.getAttribute("html", "lang"), "ko"); await f.zu();
   },
   "rechnung: Ablauf": async () => {
-    const f = await fenster(), j = L.heute().slice(0, 4), { s } = f; await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await s.waitForSelector("#f-nummer");
+    const f = await fenster(), j = L.heute().slice(0, 4), { s } = f; await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s);
     assert.equal(await s.inputValue("#f-nummer"), j + "-BT-08"); assert.equal(await s.inputValue("#f-faellig"), L.plusTage(L.heute(), 10));
     const fuelle = async () => { await s.fill("#f-gruppe", "BT 270110 AB"); await s.fill("#f-von", "2027-01-10"); await s.fill("#f-bis", "2027-01-17"); await s.fill("#p0-text", "Tour fee"); await s.fill("#p0-pax", "20"); await s.fill("#p0-preis", "1.695,50"); await s.locator("#p0-preis").blur(); };
     await fuelle(); await s.click("#postendazu"); await s.fill("#p1-text", "Deposit received"); await s.fill("#p1-preis", "-10000"); await s.locator("#p1-preis").blur();
@@ -210,10 +249,10 @@ const abschnitte = {
     // Zahlung mit Bankspesen
     await s.click(`.zeile[data-nr="${j}-BT-08"]`); await s.click("#bezahlt"); await s.fill("#z-betrag", "23.861,17"); await s.click("#z-ok"); await s.waitForSelector(".stand.bezahlt"); assert.match(await s.innerText(".angaben"), /\u221248,83/);
     // Zweite Rechnung: nächste Nummer, doppelte Nummer wird abgelehnt
-    await s.click("#vorlage"); await s.waitForSelector("#f-nummer"); assert.equal(await s.inputValue("#f-nummer"), j + "-BT-09"); assert.equal(await s.inputValue("#p1-text"), "Deposit received"); await s.fill("#f-von", "2027-02-01"); await s.fill("#f-nummer", j + "-bt-08"); await s.click("#ausstellen"); await s.waitForSelector(".pruefliste .fehler"); assert(!(await s.isVisible("#trotzdem"))); await s.click("dialog .haupt");
+    await s.click("#vorlage"); await formular(s); assert.equal(await s.inputValue("#f-nummer"), j + "-BT-09"); assert.equal(await s.inputValue("#p1-text"), "Deposit received"); await s.fill("#f-von", "2027-02-01"); await s.fill("#f-nummer", j + "-bt-08"); await s.click("#ausstellen"); await s.waitForSelector(".pruefliste .fehler"); assert(!(await s.isVisible("#trotzdem"))); await s.click("dialog .haupt");
     await s.fill("#f-nummer", j + "-BT-09"); a = await lade(s, "#ausstellen"); await s.click("#zurliste");
     // Berichtigen: gleiche Nummer, gekennzeichnet, alte Fassung bleibt
-    await s.click(`.zeile[data-nr="${j}-BT-09"]`); await auf(s, "korrigieren"); await s.click("#berichtigen"); await s.click("dialog .haupt"); await s.waitForSelector("#f-nummer"); assert(await s.isDisabled("#f-nummer")); await s.fill("#p0-pax", "21"); await s.locator("#p0-pax").blur();
+    await s.click(`.zeile[data-nr="${j}-BT-09"]`); await auf(s, "korrigieren"); await s.click("#berichtigen"); await s.click("dialog .haupt"); await formular(s); assert(await s.isDisabled("#f-nummer")); await s.fill("#p0-pax", "21"); await s.locator("#p0-pax").blur();
     a = await lade(s, "#ausstellen"); assert.equal(a.name, j + "-BT-09_v2.pdf"); e = await lies(s, a.bytes); assert.match(e.seiten[0], /Corrected invoice/i); assert.match(e.seiten[0], /25,605\.50/); await s.click("dialog .rahmenlos"); assert.equal(await s.locator(".formular .karte").count(), 4);
     // Stornieren: eigene Nummer, Original storniert
     a = await lade(s, async () => { await auf(s, "korrigieren"); await s.click("#stornieren"); await s.click("dialog .haupt"); }); assert.equal(a.name, j + "-BT-10.pdf"); e = await lies(s, a.bytes); assert.match(e.seiten[0], /Cancellation/i); assert.match(e.seiten[0], new RegExp(j + "-BT-09")); assert.match(e.seiten[0], /\u221225,605\.50/); await s.click("#zurliste");
@@ -221,21 +260,21 @@ const abschnitte = {
     // Excel-Liste
     a = await lade(s, "#excel"); assert.equal(a.bytes.subarray(0, 2).toString(), "PK"); assert.match(a.name, /\.xlsx$/);
     // PDF in einem leeren Browser wieder einlesen
-    const g = await fenster(); await einrichten(g); await g.auf("rechnung/"); await waehle(g.s, "#einlesen", [join(ORDNER, j + "-BT-08.pdf"), join(ORDNER, j + "-BT-09.pdf"), join(ORDNER, j + "-BT-09_v2.pdf"), await vertrag("fremd.pdf")]); await g.s.waitForSelector("a.zeile"); assert.equal(await g.s.locator("a.zeile").count(), 2); assert.match(await g.s.innerText(`.zeile[data-nr="${j}-BT-09"]`), /25\.605,50/); await g.auf("rechnung/#neu"); await g.s.click('[data-kunde="k1"]'); await g.s.waitForSelector("#f-nummer"); assert.equal(await g.s.inputValue("#f-nummer"), j + "-BT-10"); await g.zu();
+    const g = await fenster(); await einrichten(g); await g.auf("rechnung/"); await waehle(g.s, "#einlesen", [join(ORDNER, j + "-BT-08.pdf"), join(ORDNER, j + "-BT-09.pdf"), join(ORDNER, j + "-BT-09_v2.pdf"), await vertrag("fremd.pdf")]); await g.s.waitForSelector("a.zeile"); assert.equal(await g.s.locator("a.zeile").count(), 2); assert.match(await g.s.innerText(`.zeile[data-nr="${j}-BT-09"]`), /25\.605,50/); await g.auf("rechnung/#neu"); await g.s.click('[data-kunde="k1"]'); await formular(g.s); assert.equal(await g.s.inputValue("#f-nummer"), j + "-BT-10"); await g.zu();
     await f.zu();
   },
   "rechnung: Entwurf, Einfügen aus Excel, Deutsch, Kunden": async () => {
-    const f = await fenster(), { s } = f; await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await s.waitForSelector("#f-nummer"); await s.click("#zurueck"); await s.waitForSelector(".leer"); // unberührter Entwurf bleibt nicht liegen
-    await s.click(".leer a"); await s.click('[data-kunde="k2"]'); await s.waitForSelector("#f-nummer"); assert.match(await s.inputValue("#f-nummer"), /^R\d{4}-01$/); assert.equal(await s.inputValue("#f-aussteller"), "b");
+    const f = await fenster(), { s } = f; await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); await s.click("#zurueck"); await s.waitForSelector(".leer"); // unberührter Entwurf bleibt nicht liegen
+    await s.click(".leer a"); await s.click('[data-kunde="k2"]'); await formular(s); assert.match(await s.inputValue("#f-nummer"), /^R\d{4}-01$/); assert.equal(await s.inputValue("#f-aussteller"), "b");
     await s.fill("#p0-text", ""); await s.focus("#p0-text"); await s.evaluate(() => { const d = new DataTransfer(); d.setData("text/plain", "270201\t20\t1\t1695\n270202(B)\t29\t1\t428,50\n270203\t31\t2\t100"); document.activeElement.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); });
     assert.equal(await s.locator(".posten").count(), 3); assert.equal(await s.innerText(".fussleiste .gesamt b"), "EUR 52.526,50"); assert(!(await s.isVisible("#f-steuer"))); await auf(s, "weiteres"); await s.selectOption("#f-steuer", "satz"); await s.fill("#f-satz", "10"); assert.equal(await s.innerText(".fussleiste .gesamt b"), "EUR 57.779,15");
-    await s.fill("#f-von", "2027-02-01"); await s.fill("#f-bis", "2027-02-08"); await s.waitForTimeout(600); await f.auf("rechnung/"); await s.click("a.zeile"); await s.waitForSelector("#f-nummer"); assert.equal(await s.locator(".posten").count(), 3);          // Entwurf überlebt das Neuladen
+    await s.fill("#f-von", "2027-02-01"); await s.fill("#f-bis", "2027-02-08"); await s.waitForTimeout(600); await f.auf("rechnung/"); await s.click("a.zeile"); await formular(s); assert.equal(await s.locator(".posten").count(), 3);          // Entwurf überlebt das Neuladen
     const a = await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }), e = await lies(s, a.bytes); for (const x of ["Rechnung", "Reisefreunde GmbH", "52.526,50", "5.252,65", "57.779,15", "10 %"]) assert(e.seiten[0].includes(x), `Es fehlt „${x}“: ${e.seiten[0]}`);
     await s.click("#zurliste"); await s.click('.reiter a[href="#kunden"]'); await s.click(".listenkopf .haupt"); await s.fill('dialog input[name="name"]', "Alpen Blick Reisen Co., Ltd."); assert(!(await s.isVisible('dialog input[name="muster"]'))); assert.match(await s.innerText("#nummernmuster summary"), /\d{4}-ABR-01/); assert.equal(await s.inputValue('dialog input[name="muster"]'), "{JJJJ}-ABR-{NN}"); await s.click('dialog button[type="submit"]'); await s.waitForFunction(() => document.querySelectorAll(".kundenwahl button").length === 3); await f.zu();
   },
   "rechnung: Löschen, liegen gebliebene Entwürfe, zweites Fenster": async () => {
     const f = await fenster(), { s } = f, j = L.heute().slice(0, 4); await einrichten(f);
-    const neu = async (q = s) => { await q.goto(BASIS + "rechnung/#neu"); await q.reload(); await q.waitForSelector('body[data-bereit="1"]'); await q.click('[data-kunde="k1"]'); await q.waitForSelector("#f-nummer"); await q.fill("#f-von", "2027-03-01"); await q.fill("#p0-preis", "500"); await q.waitForTimeout(500); };
+    const neu = async (q = s) => { await q.goto(BASIS + "rechnung/#neu"); await q.reload(); await q.waitForSelector('body[data-bereit="1"]'); await q.click('[data-kunde="k1"]'); await formular(q); await q.fill("#f-von", "2027-03-01"); await q.fill("#p0-preis", "500"); await q.waitForTimeout(500); };
     const ausstellen = (q = s) => lade(q, async () => { await q.click("#ausstellen"); await Promise.race([q.waitForSelector("#zurliste"), q.waitForSelector("#trotzdem").then(() => q.click("#trotzdem"))]).catch(() => {}); });
     // Versuchsrechnung wieder löschen: Nummer wird frei
     await neu(); let a = await ausstellen(); assert.equal(a.name, j + "-BT-08.pdf"); await s.click("dialog .rahmenlos"); await auf(s, "korrigieren"); await s.click("#loeschen"); await s.click("dialog .haupt"); await s.waitForSelector(".leer");
@@ -243,20 +282,66 @@ const abschnitte = {
     await neu(); assert.equal(await s.inputValue("#f-nummer"), j + "-BT-08"); const s2 = await f.kx.newPage(); await neu(s2); assert.equal(await s2.inputValue("#f-nummer"), j + "-BT-08"); a = await ausstellen(s2); assert.equal(a.name, j + "-BT-08.pdf"); await s2.close(); a = await ausstellen(); assert.equal(a.name, j + "-BT-09.pdf"); await s.click("dialog .rahmenlos");
     // Storno löschen macht die Rechnung wieder gültig, Fassung löschen holt die frühere zurück
     await lade(s, async () => { await auf(s, "korrigieren"); await s.click("#stornieren"); await s.click("dialog .haupt"); }); await s.click("dialog .rahmenlos"); await auf(s, "korrigieren"); await s.click("#loeschen"); await s.click("dialog .haupt"); await s.waitForSelector(`.zeile[data-nr="${j}-BT-09"] .stand.offen`);
-    await s.click(`.zeile[data-nr="${j}-BT-09"]`); await auf(s, "korrigieren"); await s.click("#berichtigen"); await s.click("dialog .haupt"); await s.waitForSelector("#f-nummer"); await s.fill("#p0-preis", "600"); await ausstellen(); await s.click("dialog .rahmenlos"); assert.match(await s.innerText(".angaben"), /600,00/); await auf(s, "korrigieren"); await s.click("#loeschen"); await s.click("dialog .haupt"); await s.waitForFunction(() => /500,00/.test(document.querySelector(".angaben").innerText)); assert.equal(await s.locator("#loeschen").count(), 1);
+    await s.click(`.zeile[data-nr="${j}-BT-09"]`); await auf(s, "korrigieren"); await s.click("#berichtigen"); await s.click("dialog .haupt"); await formular(s); await s.fill("#p0-preis", "600"); await ausstellen(); await s.click("dialog .rahmenlos"); assert.match(await s.innerText(".angaben"), /600,00/); await auf(s, "korrigieren"); await s.click("#loeschen"); await s.click("dialog .haupt"); await s.waitForFunction(() => /500,00/.test(document.querySelector(".angaben").innerText)); assert.equal(await s.locator("#loeschen").count(), 1);
     // Entwurf von gestern bekommt das heutige Datum; ein selbst gewähltes bleibt
     await neu(); const id = await s.evaluate(async () => { const { rechnungen } = await import("/queentours/gemeinsam/daten.js"), r = (await rechnungen.alle()).find((x) => x.status === "entwurf"); r.datum = "2026-01-05"; r.faellig = "2026-01-15"; r.nummer = "2026-BT-01"; await rechnungen.setze(r); return r.id; });
-    await s.goto(BASIS + "rechnung/#r=" + id); await s.reload(); await s.waitForSelector("#f-nummer"); assert.equal(await s.inputValue("#f-datum"), L.heute()); assert.equal(await s.inputValue("#f-nummer"), j + "-BT-10"); await s.fill("#f-datum", "2026-01-05"); await s.waitForTimeout(500); await s.reload(); await s.waitForSelector("#f-nummer"); assert.equal(await s.inputValue("#f-datum"), "2026-01-05");
+    await s.goto(BASIS + "rechnung/#r=" + id); await s.reload(); await formular(s); assert.equal(await s.inputValue("#f-datum"), L.heute()); assert.equal(await s.inputValue("#f-nummer"), j + "-BT-10"); await s.fill("#f-datum", "2026-01-05"); await s.waitForTimeout(500); await s.reload(); await formular(s); assert.equal(await s.inputValue("#f-datum"), "2026-01-05");
     // Umzug der Firma: ausgestellte Rechnungen behalten die alte Anschrift
     await s.goto(BASIS + "einstellungen/"); await auf(s, "s-firma"); await s.fill("#firma-strasse", "Neue Straße 9"); await s.locator("#firma-strasse").blur(); await s.waitForTimeout(300); await f.auf("rechnung/"); await s.click(`.zeile[data-nr="${j}-BT-08"]`); a = await lade(s, "#pdf", "alt.pdf"); assert.match((await lies(s, a.bytes)).seiten[0], /Beispielgasse 1/); await f.zu();
   },
   "rechnung: fehlende Angaben": async () => {
-    const f = await fenster(), { s } = f; await f.auf("rechnung/"); assert(await s.isVisible(".karte.hinweis a")); await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await s.waitForSelector("#f-nummer"); await s.click("#ausstellen"); await s.waitForSelector(".pruefliste .fehler"); assert(await s.locator(".pruefliste li").count() >= 2); assert(!(await s.isVisible("#trotzdem"))); await f.zu();
+    const f = await fenster(), { s } = f; await f.auf("rechnung/"); assert(await s.isVisible(".karte.hinweis a")); await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); await s.click("#ausstellen"); await s.waitForSelector(".pruefliste .fehler"); assert(await s.locator(".pruefliste li").count() >= 2); assert(!(await s.isVisible("#trotzdem"))); await f.zu();
+  },
+  "rechnung: Zahlungen": async () => {
+    const f = await fenster(), { s } = f, j = L.heute().slice(0, 4), nr = j + "-BT-08"; await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); await s.fill("#f-von", "2027-01-10"); await s.fill("#p0-pax", "1"); await s.fill("#p0-preis", "17348"); await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }); await s.click("#zurliste"); const oeffneRechnung = () => s.click(`.zeile[data-nr="${nr}"]`);
+    // erste Teilzahlung: Der Rest ist groß, also kommt er vermutlich noch
+    await oeffneRechnung(); await s.click("#bezahlt"); await s.fill("#z-betrag", "abc"); await s.click("#z-ok"); assert(await s.isVisible("#z-ok"), "keine Zahl darf nicht gespeichert werden"); await s.fill("#z-betrag", "10990"); assert(await s.isChecked("#z-rest")); await s.click("#z-ok"); await s.waitForFunction(() => /6\.358,00/.test(document.querySelector(".angaben").innerText)); assert.equal(await s.innerText(".kopfzeilchen .stand"), "Teilzahlung");
+    await s.click("#zurueck"); await s.waitForSelector("a.zeile"); assert.match(await s.innerText(".offen"), /1 offen, zusammen EUR 6\.358,00/); assert.match(await s.innerText("a.zeile"), /Noch offen: 6\.358,00/);
+    // zweite Zahlung mit Bankspesen: erledigt
+    await oeffneRechnung(); await s.click("#bezahlt"); assert.equal(await s.inputValue("#z-betrag"), "6.358,00"); await s.fill("#z-betrag", "6.339,50"); assert(await s.isChecked("#z-spesen")); await s.click("#z-ok"); await s.waitForSelector(".stand.bezahlt"); assert.match(await s.innerText(".angaben"), /10\.990,00[\s\S]*6\.339,50[\s\S]*\u221218,50/);
+    // Klick neben das Fenster verwirft nichts
+    await s.click("#bezahlt"); await s.fill("#z-betrag", "6000"); await s.mouse.click(5, 400); assert.equal(await s.inputValue("#z-betrag"), "6000"); await s.keyboard.press("Escape");
+    // berichtigen: die Zahlungen gelten weiter; wird die Rechnung teurer, ist wieder etwas offen
+    const berichtige = async (preis) => { await auf(s, "korrigieren"); await s.click("#berichtigen"); await s.click("dialog .haupt"); await s.waitForSelector("#postendazu"); await s.fill("#p0-preis", preis); await s.locator("#p0-preis").blur(); await lade(s, "#ausstellen"); await s.click("dialog .rahmenlos"); };
+    await berichtige("17340"); assert(await s.isVisible(".stand.bezahlt")); await berichtige("18000"); assert.equal(await s.innerText(".kopfzeilchen .stand"), "Teilzahlung"); assert.match(await s.innerText(".angaben"), /670,50/);
+    // Fassung löschen: frühere gilt wieder, Zahlungen bleiben; Zahlungen entfernen und zurückholen
+    await auf(s, "korrigieren"); await s.click("#loeschen"); await s.click("dialog .haupt"); await s.waitForFunction(() => /17\.340,00/.test(document.querySelector(".angaben").innerText)); assert.match(await s.innerText(".angaben"), /10\.990,00/); assert(await s.isVisible(".stand.bezahlt")); await s.click("#bezahlt"); await s.click("#z-weg"); await s.waitForFunction(() => document.querySelector(".kopfzeilchen .stand").innerText === "Offen"); await s.click(".meldung button"); await s.waitForFunction(() => /10\.990,00/.test(document.querySelector(".angaben").innerText)); await f.zu();
+  },
+  "rechnung: Bedienung": async () => {
+    const f = await fenster(), { s } = f, j = L.heute().slice(0, 4); await einrichten(f); const neu = async (k = "k1") => { await f.auf("rechnung/"); await f.auf("rechnung/#neu"); await s.click(`[data-kunde="${k}"]`); await formular(s); }, fokus = (id) => s.waitForFunction((id) => document.activeElement.id === id, id);
+    // „Zurück und ändern“ springt in das Feld, um das es geht; Eingabetaste führt weiter
+    await neu(); await s.fill("#p0-text", "Tour fee"); await s.click("#ausstellen"); await s.click("#zurueckaendern"); await fokus("p0-preis"); await s.keyboard.type("900"); await s.keyboard.press("Enter"); await fokus("p1-text"); await s.keyboard.type("Vatican tour 270110"); await s.fill("#p1-preis", "100"); await s.click("#ausstellen"); await s.click("#zurueckaendern"); await fokus("f-von"); await s.fill("#f-von", "2027-01-10"); assert.equal(await s.getAttribute("#f-bis", "min"), "2027-01-10");
+    // Position löschen und zurückholen
+    await s.click(".posten:nth-child(1) .weg"); assert.equal(await s.locator(".posten").count(), 1); await s.click(".meldung button"); assert.equal(await s.inputValue("#p0-text"), "Tour fee"); assert.equal(await s.locator(".posten").count(), 2);
+    // Scheitert das PDF, bleibt der Entwurf samt selbst gewählter Nummer unverändert
+    await auf(s, "weiteres"); await s.fill("#f-bemerkung", "Tips are included."); await s.fill("#f-nummer", j + "-BT-77"); await s.waitForTimeout(450); const lager = await s.evaluate(async () => { const { rechnungen } = await import("/queentours/gemeinsam/daten.js"); window.__setze = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = () => { throw new Error("Speicher voll"); }; return (await rechnungen.alle())[0].nummer; }); assert.equal(lager, j + "-BT-77"); await s.click("#ausstellen"); await s.waitForSelector("#trotzdem"); await s.evaluate(() => document.querySelector("#meldungen").replaceChildren()); await s.click("#trotzdem"); await s.waitForSelector(".meldung.fehler"); assert.equal(await s.inputValue("#f-nummer"), j + "-BT-77"); await s.evaluate(() => { IDBObjectStore.prototype.put = window.__setze; });
+    // zweimal gedrückt: eine Rechnung, eine Datei
+    let n = 0; s.on("download", () => n++); await s.evaluate(() => { const k = document.querySelector("#ausstellen"); k.click(); k.click(); }); await s.click("#trotzdem"); await s.waitForSelector("#zurliste"); await s.waitForTimeout(300); assert.equal(n, 1); await s.click("dialog .rahmenlos");
+    // als Vorlage, auch wenn es den Kunden nicht mehr gibt; Bemerkung vom letzten Mal; eigene häufige Positionen
+    await s.evaluate(async () => { const { kunden } = await import("/queentours/gemeinsam/daten.js"); await kunden.loesche("k1"); await window.__rechnung.laden(); }); await s.click("#vorlage"); await s.click('[data-kunde="k2"]'); await formular(s); assert.equal(await s.inputValue("#p1-text"), "Vatican tour 270110"); await s.fill("#f-von", "2027-02-10"); await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }); await s.click("dialog .rahmenlos"); await s.click("#zurueck");
+    await neu("k2"); assert.equal(await s.inputValue("#p0-text"), "Tour fee"); assert(!(await s.isVisible("#f-bemerkung"))); await auf(s, "weiteres"); await s.click("#wiezuletzt"); assert.equal(await s.inputValue("#f-bemerkung"), "Tips are included."); await s.click('.segment button:has-text("English")'); assert((await s.locator("#vorlagen .marke").allInnerTexts()).includes("Vatican tour"));
+    // Klick neben das Kundenfenster verwirft nichts
+    await s.click("#kundeaendern"); await s.fill('dialog input[name="tel"]', "+43 1 23"); await s.mouse.click(5, 400); assert.equal(await s.inputValue('dialog input[name="tel"]'), "+43 1 23"); await s.keyboard.press("Escape");
+    // zurück in der Liste: wieder an derselben Stelle
+    await s.evaluate(async () => { const { rechnungen } = await import("/queentours/gemeinsam/daten.js"), v = (await rechnungen.alle()).find((r) => r.status !== "entwurf"); for (let i = 10; i < 50; i++) await rechnungen.setze({ ...structuredClone(v), id: "x" + i, nummer: "X-" + i }); }); await f.auf("rechnung/"); await s.evaluate(() => scrollTo(0, 1200)); await s.click('.zeile[data-nr="X-25"]'); await s.waitForSelector("#bezahlt"); assert.equal(await s.evaluate(() => scrollY), 0); await s.evaluate(() => document.querySelector("#zurueck").click()); await s.waitForSelector("a.zeile"); assert(Math.abs(await s.evaluate(() => scrollY) - 1200) < 200, "Liste muss dort weitergehen, wo man war"); f.fehler.length = 0; await f.zu();
+  },
+  "rechnung: Storno aus PDFs einlesen": async () => {
+    const f = await fenster(), { s } = f, j = L.heute().slice(0, 4); await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); await s.fill("#f-von", "2027-01-10"); await s.fill("#p0-preis", "500"); await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }); await s.click("dialog .rahmenlos"); await lade(s, async () => { await auf(s, "korrigieren"); await s.click("#stornieren"); await s.click("dialog .haupt"); }); await f.zu();
+    const g = await fenster(); await einrichten(g); await g.auf("rechnung/"); await waehle(g.s, "#einlesen", [join(ORDNER, j + "-BT-08.pdf"), join(ORDNER, j + "-BT-09.pdf")]); await g.s.waitForSelector("a.zeile"); assert.equal(await g.s.innerText(`.zeile[data-nr="${j}-BT-08"] .stand`), "Storniert"); assert(!(await g.s.isVisible(".offen"))); await g.zu();
+  },
+  "einstellungen": async () => {
+    const f = await fenster({ sprache: "ko-KR" }), { s } = f; await s.goto(BASIS + "einstellungen/?von=rechnung%2F%23neu"); await s.waitForSelector('body[data-bereit="1"]'); await waehle(s, "#einrichten", E.pfad); await s.click("#los-rechnung.haupt"); await s.waitForSelector('[data-kunde="k1"]');          // nach dem Einrichten geht es dort weiter, wo man herkam
+    await f.auf("einstellungen/"); await auf(s, "s-personen"); await s.click("#persondazu"); assert.equal(await s.locator(".person").count(), 3); await s.locator(".person button").nth(2).click(); await s.waitForFunction(() => document.querySelectorAll(".person").length === 2); await s.locator(".person button").nth(0).click(); await s.click("dialog .haupt"); await s.waitForFunction(() => document.querySelectorAll(".person").length === 1); assert(await s.isChecked(".person input[type=radio]"), "eine andere Person muss gewählt sein"); assert.match(await s.innerText("#s-personen summary"), /Berta Muster/); await f.zu();
+  },
+  "auf- und zuklappen": async () => {      // Faltgerät: Die Breite ändert sich mitten in der Arbeit
+    const f = await fenster({ mobil: true }), { s } = f, zoom = () => s.evaluate(() => window.__werkzeug.z.zoom); await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); assert.equal(await s.innerText("#ausstellen"), "Ausstellen"); assert.equal(await s.locator(".vorschau canvas").count(), 0);
+    await s.setViewportSize({ width: 1100, height: 800 }); assert.equal(await s.innerText("#ausstellen"), "Ausstellen und PDF speichern"); await s.waitForSelector(".vorschau canvas"); await s.fill("#p0-text", "Klappprobe"); await s.setViewportSize({ width: 412, height: 915 }); assert.equal(await s.inputValue("#p0-text"), "Klappprobe"); await s.click("#umschalten"); await s.waitForSelector(".vorschau canvas"); await s.click("#zurueckaendern", { timeout: 1 }).catch(() => {}); await s.click("#umschalten");
+    await f.auf("unterschreiben/"); await oeffne(f, await vertrag("Falten.pdf")); await setze(f, "beides", 2, 200, 600); const [a] = await stand(f), eng = await zoom(); await s.setViewportSize({ width: 820, height: 760 }); await s.waitForFunction((z) => window.__werkzeug.z.zoom > z * 1.5, eng); const breit = await s.locator(".blattseite").first().boundingBox(); assert(breit.width > 700 && breit.width <= 820); const [b] = await stand(f); assert.deepEqual([a.x, a.y], [b.x, b.y]); await s.setViewportSize({ width: 412, height: 915 }); await s.waitForFunction((z) => Math.abs(window.__werkzeug.z.zoom - z) < .01, eng); await f.zu();
   },
   "sicherung": async () => {
-    const f = await fenster(), { s } = f; await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await s.waitForSelector("#f-nummer"); await s.fill("#f-von", "2027-03-01"); await s.fill("#p0-preis", "500"); await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }); await s.click("#zurliste");
+    const f = await fenster(), { s } = f; await einrichten(f); await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); await s.fill("#f-von", "2027-03-01"); await s.fill("#p0-preis", "500"); await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }); await s.click("#zurliste");
     const a = await lade(s, "#sichern"); assert.match(a.name, /\.json$/); await f.zu();
-    const g = await fenster({ sprache: "ko-KR" }); await g.auf("einstellungen/"); await waehle(g.s, "#einspielen", a.pfad); await g.s.waitForFunction(() => document.querySelector("#firma-name").value); await waehle(g.s, "#einspielen", a.pfad); await g.s.waitForTimeout(400); await g.auf("rechnung/"); assert.equal(await g.s.locator("a.zeile").count(), 1);   // zweimal geladen, trotzdem nur einmal da
+    const g = await fenster({ sprache: "ko-KR" }); await g.auf("einstellungen/"); await waehle(g.s, "#einspielen", a.pfad); await g.s.waitForSelector("#los-rechnung"); await g.s.keyboard.press("Escape"); await waehle(g.s, "#einspielen", a.pfad); await g.s.waitForTimeout(400); await g.auf("rechnung/"); assert.equal(await g.s.locator("a.zeile").count(), 1);   // zweimal geladen, trotzdem nur einmal da
     const fremd = join(ORDNER, "fremd.json"); writeFileSync(fremd, "{}"); await g.auf("einstellungen/"); await waehle(g.s, "#einspielen", fremd); await g.s.waitForSelector(".meldung.fehler"); await g.s.click("#allesweg"); await g.s.click("dialog .haupt"); await g.s.waitForFunction(() => !document.querySelector("#firma-name").value); await g.auf(""); assert(await g.s.isVisible("#zuerst")); await g.zu();
   },
   "beispiel": async () => {
@@ -266,7 +351,7 @@ const abschnitte = {
     await s.click("#rechnung"); await s.waitForSelector("a.zeile"); assert.equal(await s.locator("#sichern, #einlesen, #sicherungsrat").count(), 0); await s.click(`.zeile[data-nr="${jahr(3)}-ST-05"]`);
     let a = await lade(s, "#pdf", "beispiel.pdf"), e = await lies(s, a.bytes); for (const x of ["SAMPLE", "Sample Travel GmbH", "20,560.00", `${jahr(3)}-ST-05`]) assert(e.seiten[0].includes(x), `Es fehlt „${x}“: ${e.seiten[0]}`);
     // neue Rechnung ohne Rückfragen
-    await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await s.waitForSelector("#f-nummer"); assert.equal(await s.inputValue("#p0-preis"), "1,150.00"); a = await lade(s, "#ausstellen"); assert.equal(a.name, L.naechsteNummer("{JJJJ}-ST-{NN}", L.heute(), [`${jahr(3)}-ST-05`, `${jahr(48)}-ST-04`]) + ".pdf"); await s.click("#zurliste");
+    await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); assert.equal(await s.inputValue("#p0-preis"), "1,150.00"); a = await lade(s, "#ausstellen"); assert.equal(a.name, L.naechsteNummer("{JJJJ}-ST-{NN}", L.heute(), [`${jahr(3)}-ST-05`, `${jahr(48)}-ST-04`]) + ".pdf"); await s.click("#zurliste");
     // Vertrag stempeln
     await s.click(".heim"); await s.click("#unterschreiben"); await s.click("#beispieloeffnen"); await s.waitForSelector(".blattseite canvas"); assert(await s.isVisible("#tipp")); await setze(f, "beides", 1, 400, 352); assert.equal(await s.locator("#tipp").count(), 0); assert.deepEqual((await stand(f)).map((o) => o.bild), ["stempel", "unterschrift"]);
     a = await lade(s, "#speichern"); assert.equal(a.name, "Hotel_Alpenblick_signed.pdf"); assert.match((await lies(s, a.bytes)).seiten[0], /Group contract/);
@@ -284,12 +369,12 @@ const abschnitte = {
     const f = await fenster(), { s } = f; await einrichten(f); await s.evaluate(() => navigator.serviceWorker.ready); await f.auf(""); await f.kx.setOffline(true);
     for (const w of ["", "einstellungen/", "rechnung/", "unterschreiben/"]) await f.auf(w);
     await oeffne(f, await vertrag("Offline.pdf")); await setze(f, "beides", 2, 200, 600); await setze(f, "text", 1, 100, 500); await s.keyboard.type("한글"); await s.keyboard.press("Escape"); const a = await lade(s, "#speichern"); assert.match((await lies(s, a.bytes)).seiten[0], /한글/);
-    await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await s.waitForSelector("#f-nummer"); await s.fill("#f-von", "2027-03-01"); await s.fill("#p0-preis", "500"); const b = await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }); assert.match((await lies(s, b.bytes)).seiten[0], /500\.00/); f.fehler.length = 0; await f.zu();
+    await f.auf("rechnung/#neu"); await s.click('[data-kunde="k1"]'); await formular(s); await s.fill("#f-von", "2027-03-01"); await s.fill("#p0-preis", "500"); const b = await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }); assert.match((await lies(s, b.bytes)).seiten[0], /500\.00/); f.fehler.length = 0; await f.zu();
   },
   "telefon: nichts ragt hinaus": async () => {          // mit der wirklichen Breite vergleichen: innerWidth wächst am Handy mit, wenn etwas hinausragt
     for (const [breite, hoehe] of [[360, 740], [412, 915], [748, 832]]) for (const sprache of ["ko-KR", "de-AT"]) {
       const f = await fenster({ mobil: true, breite, hoehe, sprache }), { s } = f, passt = async (wo) => { const m = await s.evaluate(() => [document.documentElement.scrollWidth, innerWidth, [...document.querySelectorAll("button, a.knopf, .marke")].filter((b) => b.offsetParent && b.scrollWidth > b.clientWidth + 1 && getComputedStyle(b).textOverflow !== "ellipsis").map((b) => b.id || b.textContent)]); assert(m[0] <= breite + 1 && m[1] <= breite + 1, `${wo} ist bei ${breite} (${sprache}) zu breit: ${m[0]}, ${m[1]}`); assert.deepEqual(m[2], [], `${wo}: abgeschnittene Knöpfe bei ${breite}`); };
-      await f.auf(""); await passt("Start"); await s.click("#beispielansehen"); await s.waitForSelector(".beispiel"); await passt("Beispiel"); await f.auf("unterschreiben/"); await passt("Beispiel zum Unterschreiben"); await s.click("#beispieloeffnen"); await s.waitForSelector("#tipp"); await passt("Beispielvertrag"); await f.auf(""); await s.click("#beispielende"); await s.waitForSelector("#zuerst"); await einrichten(f); await passt("Einstellungen"); for (const x of ["bilder", "firma", "bank", "personen", "vorgaben"]) { assert(!(await s.locator("#s-" + x).getAttribute("open")), x); await auf(s, "s-" + x); } await passt("Einstellungen offen"); await s.selectOption("#v-steuer", "satz"); assert.equal(await s.locator("details[open]").count(), 5); await s.selectOption("#v-steuer", "marge"); await s.waitForTimeout(200); await f.auf("rechnung/"); await passt("Liste"); await f.auf("rechnung/#neu"); await passt("Kundenwahl"); await s.click('[data-kunde="k1"]'); await s.waitForSelector("#f-nummer"); await passt("Formular"); await auf(s, "weiteres"); await passt("Formular offen"); await s.fill("#f-von", "2027-03-01"); await s.fill("#p0-preis", "123456.78"); await passt("Formular gefüllt");
+      await f.auf(""); await passt("Start"); await s.click("#beispielansehen"); await s.waitForSelector(".beispiel"); await passt("Beispiel"); await f.auf("unterschreiben/"); await passt("Beispiel zum Unterschreiben"); await s.click("#beispieloeffnen"); await s.waitForSelector("#tipp"); await passt("Beispielvertrag"); await f.auf(""); await s.click("#beispielende"); await s.waitForSelector("#zuerst"); await einrichten(f); await passt("Einstellungen"); for (const x of ["bilder", "firma", "bank", "personen", "vorgaben"]) { assert(!(await s.locator("#s-" + x).getAttribute("open")), x); await auf(s, "s-" + x); } await passt("Einstellungen offen"); await s.selectOption("#v-steuer", "satz"); assert.equal(await s.locator("details[open]").count(), 5); await s.selectOption("#v-steuer", "marge"); await s.waitForTimeout(200); await f.auf("rechnung/"); await passt("Liste"); await f.auf("rechnung/#neu"); await passt("Kundenwahl"); await s.click('[data-kunde="k1"]'); await formular(s); await passt("Formular"); await auf(s, "weiteres"); await passt("Formular offen"); await s.fill("#f-von", "2027-03-01"); await s.fill("#p0-preis", "123456.78"); await passt("Formular gefüllt");
       if (breite < 1020) { await s.click("#umschalten"); await s.waitForSelector(".vorschau canvas"); await passt("Vorschau"); await s.click("#umschalten"); }
       await lade(s, async () => { await s.click("#ausstellen"); await s.click("#trotzdem"); }); await passt("Ausgestellt"); await s.click("#zurliste"); await passt("Liste mit Rechnung"); await s.click("a.zeile"); await passt("Rechnung"); await auf(s, "korrigieren"); await passt("Rechnung offen"); await f.auf("rechnung/#kunden"); await s.click(".kundenwahl button"); await auf(s, "nummernmuster"); await passt("Kunde offen"); await s.keyboard.press("Escape");
       await f.auf("unterschreiben/"); await passt("Unterschreiben"); await oeffne(f, await vertrag("Handy.pdf")); await passt("Arbeitsfläche"); await setze(f, "beides", 2, 200, 600); await passt("Auswahl"); await f.zu();

@@ -28,7 +28,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--linie-stark) transparent; }
 body {
   margin: 0; background: var(--papier); color: var(--tinte);
   font-family: var(--schrift); font-size: 16px; line-height: 1.5;
@@ -43,7 +43,7 @@ svg.symbol { width: 22px; height: 22px; flex: none; fill: none; stroke: currentC
 .leise { color: var(--grau); font-size: .9375rem; }
 .klein { font-size: .875rem; }
 .zahl { font-feature-settings: "tnum"; font-variant-numeric: tabular-nums; }
-.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (pointer: coarse) { .nurmaus { display: none; } }          /* Hinweise, die nur am PC etwas nützen */
 
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
@@ -121,6 +121,8 @@ input::placeholder, textarea::placeholder { color: #a2977f; }
 input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-height: 0; padding: 0; accent-color: var(--rot); flex: none; }
 input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .haken { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
+.felder { display: grid; gap: 12px; }          /* mehrere Felder oder Zeilen untereinander */
+.karte.felder > h2 + * { margin-top: 0; }
 .raster { display: grid; gap: 12px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
 .raster.dicht { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
 
@@ -135,9 +137,15 @@ dialog::backdrop { background: rgba(42, 34, 22, .45); }
 dialog .inhalt { padding: 20px; display: grid; gap: 14px; }
 dialog .inhalt > .reihe.ende { margin-top: 4px; }
 
+/* Fenster nach getaner Arbeit: was entstanden ist und wie es weitergeht */
+.erledigt { display: grid; justify-items: center; text-align: center; gap: 10px; }
+.erledigt .dateiname { font-weight: 600; overflow-wrap: anywhere; }
+.stapelknoepfe { display: grid; gap: 8px; width: 100%; }
+
 /* Meldungen */
 #meldungen { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60; display: grid; justify-items: center; gap: 8px; pointer-events: none; padding: 0 14px; }
-body:has(.fussleiste) #meldungen { bottom: calc(84px + env(safe-area-inset-bottom)); }
+body:has(.fussleiste) #meldungen { bottom: calc(84px + env(safe-area-inset-bottom)); }          /* Knöpfe unten bleiben frei */
+@media (max-width: 899px) { body.arbeitet #meldungen { bottom: calc(86px + env(safe-area-inset-bottom)); } }
 .meldung { pointer-events: auto; display: flex; align-items: center; gap: 14px; background: var(--tinte); color: #f8f2e6; border-radius: 9px; padding: 11px 16px; font-size: .9375rem; max-width: 560px; box-shadow: 0 8px 28px rgba(42, 30, 12, .3); }
 .meldung button { background: none; border: 0; color: #ffd98a; font-weight: 600; padding: 8px 4px; cursor: pointer; white-space: nowrap; }
 .meldung.fehler { background: var(--rot-tief); }
