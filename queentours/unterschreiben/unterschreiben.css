@@ -1,0 +1,92 @@
+/* Startansicht */
+#start { display: grid; gap: 14px; }
+.ablage { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 30px 20px 26px; border: 2px dashed var(--linie-stark); border-radius: 12px; background: var(--blatt); }
+.ablage .bild { width: 118px; height: auto; }
+.ablage .knopf { min-height: 52px; padding: 0 28px; font-size: 1.0625rem; }
+.ablage p { max-width: 44ch; }
+.schritte { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: s; }
+.schritte li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: baseline; counter-increment: s; }
+.schritte li::before { content: counter(s); font-weight: 600; color: var(--rot); font-size: 1.125rem; text-align: center; }
+body.zieht::after { content: attr(data-loslassen); position: fixed; inset: 12px; z-index: 80; display: grid; place-items: center; border: 3px dashed var(--rot); border-radius: 14px; background: rgba(247, 228, 221, .94); color: var(--rot-tief); font-weight: 600; font-size: 1.25rem; pointer-events: none; }
+
+/* Arbeitsansicht */
+body.arbeitet { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
+#arbeit { position: relative; display: grid; min-height: 0; grid-template: "buehne" minmax(0, 1fr) "leiste" auto / minmax(0, 1fr); }
+#buehne { grid-area: buehne; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; background: #e8dfcf; outline: none; scrollbar-gutter: stable; }
+#buehne:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+#stapel { padding: 58px 14px 90px; width: max-content; min-width: 100%; display: grid; justify-items: center; gap: 16px; transform-origin: 0 0; }
+.blattseite { position: relative; background: #fff; box-shadow: 0 1px 3px rgba(60, 44, 20, .25), 0 8px 26px rgba(60, 44, 20, .14); }
+.blattseite > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.blattseite .ebene { position: absolute; inset: 0; }
+.setzt .blattseite .ebene { cursor: crosshair; }
+.setzt .obj { pointer-events: none; }
+
+.obj { position: absolute; cursor: move; user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; }
+.obj > img, .obj > svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.obj.gewaehlt { touch-action: none; outline: 1.5px solid var(--rot); outline-offset: 4px; z-index: 5; }
+.obj.dabei { outline: 1.5px dashed var(--rot); outline-offset: 2px; }
+.obj:focus-visible { outline: 2px solid var(--gold-tief); outline-offset: 4px; }
+.obj .schrift { font-family: "QT Sans", "Malgun Gothic", "Noto Sans KR", sans-serif; line-height: 1.2; white-space: pre; min-width: .5em; outline: none; font-kerning: normal; }
+.obj.schreibt { cursor: text; user-select: text; -webkit-user-select: text; outline-style: dashed; }
+.obj .schrift:empty::before { content: attr(data-platz); color: #a2977f; }
+.obj .griff { display: none; position: absolute; width: 44px; height: 44px; right: -26px; bottom: -26px; cursor: nwse-resize; touch-action: none; background: none; border: 0; padding: 0; }
+.obj .griff::after { content: ""; position: absolute; inset: 13px; border-radius: 4px; background: var(--rot); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.obj.gewaehlt .griff { display: block; }
+.obj.schreibt .griff { display: none; }
+.obj.frisch > img { animation: druck .26s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes druck { 0% { transform: scale(1.32) rotate(-1.5deg); opacity: 0; } 60% { transform: scale(.975); opacity: 1; } 100% { transform: none; } }
+#geist { position: absolute; pointer-events: none; opacity: .45; z-index: 6; }
+#geist img, #geist svg { display: block; width: 100%; height: 100%; }
+#geist .schrift { font-family: "QT Sans", sans-serif; line-height: 1.2; white-space: pre; }
+.zielring { position: absolute; width: 120px; height: 44px; margin: -22px 0 0 -12px; border-radius: 22px; border: 3px solid var(--rot); pointer-events: none; animation: ring 1.7s ease-out forwards; }
+@keyframes ring { 0% { transform: scale(1.5); opacity: 0; } 18% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Werkzeugleiste: unten am Handy, links am PC */
+#leiste { grid-area: leiste; display: flex; gap: 4px; padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); background: var(--papier); border-top: 1px solid var(--linie-stark); overflow-x: auto; scrollbar-width: none; }
+#leiste::-webkit-scrollbar { display: none; }
+.werkzeug { flex: 1 0 54px; min-width: 54px; min-height: 58px; display: grid; grid-template-rows: 30px auto; justify-items: center; align-items: center; gap: 2px; padding: 5px 2px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; font-size: .75rem; line-height: 1.15; font-weight: 600; text-align: center; }
+.werkzeug .muster { height: 30px; max-width: 100%; display: grid; place-items: center; position: relative; }
+.werkzeug .muster img { max-width: 48px; max-height: 30px; display: block; }
+.werkzeug .muster img:has(+ img) { opacity: .38; }
+.werkzeug .muster img + img { position: absolute; max-width: 38px; max-height: 24px; right: 0; bottom: 0; }
+.werkzeug[aria-pressed="true"] { background: var(--rot-hauch); border-color: var(--rot); color: var(--rot-tief); }
+@media (hover: hover) { .werkzeug:hover { background: #efe6d5; } .werkzeug[aria-pressed="true"]:hover { background: var(--rot-hauch); } }
+
+/* Schwebende Leisten */
+#lotse { position: absolute; top: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; pointer-events: none; z-index: 8; padding: 0 10px; flex-wrap: wrap; }
+.schwebe { pointer-events: auto; display: flex; align-items: center; background: var(--blatt); border: 1px solid var(--linie-stark); border-radius: 9px; box-shadow: var(--schatten); min-height: 38px; font-size: .875rem; font-weight: 600; }
+.schwebe button { min-height: 38px; min-width: 38px; padding: 0 10px; border: 0; background: none; font-weight: 600; cursor: pointer; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.schwebe button:disabled { opacity: .35; }
+.schwebe svg.symbol { width: 18px; height: 18px; }
+.schwebe.anweisung { background: var(--rot); border-color: var(--rot); color: #fff8ee; padding-left: 14px; }
+.schwebe.anweisung button { color: #ffe2a6; }
+#auswahl { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 9; display: flex; gap: 2px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; padding: 4px; background: var(--blatt); border: 1px solid var(--linie-stark); border-radius: 10px; box-shadow: var(--schatten); }
+#auswahl::-webkit-scrollbar { display: none; }
+#auswahl .tat { flex: none; min-width: 58px; min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 4px 8px; border: 0; background: none; border-radius: 7px; font-size: .6875rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+#auswahl .tat .tropfen { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--linie-stark); }
+#auswahl .tat.gefahr { color: var(--rot-tief); }
+#auswahl .marke { flex: none; max-width: 230px; min-height: 42px; }
+@media (hover: hover) { #auswahl .tat:hover, .schwebe button:hover:not(:disabled) { background: #f0e7d7; } .schwebe.anweisung button:hover { background: rgba(255, 255, 255, .12) !important; } }
+@media (max-width: 899px) { #auswahl { bottom: calc(80px + env(safe-area-inset-bottom)); max-width: calc(100% - 10px); padding: 3px; gap: 0; } #auswahl .tat { min-width: 50px; padding: 4px 5px; } #stapel { padding: 58px 8px 150px; } }
+
+@media (min-width: 900px) {
+  #arbeit { grid-template: "leiste buehne" minmax(0, 1fr) / 118px minmax(0, 1fr); }
+  #leiste { flex-direction: column; border-top: 0; border-right: 1px solid var(--linie-stark); overflow: hidden auto; padding: 10px 8px; }
+  .werkzeug { flex: 0 0 auto; width: 100%; min-height: 72px; grid-template-rows: 38px auto; font-size: .8125rem; }
+  .werkzeug .muster { height: 38px; }
+  .werkzeug .muster img { max-width: 84px; max-height: 38px; }
+  .werkzeug .muster img + img { max-width: 56px; max-height: 30px; }
+  #lotse, #auswahl { left: 118px; }
+  #auswahl { left: calc(118px + (100% - 118px) / 2); }
+  #stapel { padding-left: 24px; padding-right: 24px; }
+}
+@media (max-width: 899px) { .kopf .wort { display: none; } .kopf .nurgross { display: none; } .kopf .knopf.eng { padding: 8px 10px; } .arbeitet .kopf #einstellungsknopf, .arbeitet .kopf #sprachknopf { display: none; } }
+@media (max-height: 460px) { .tippt #leiste { display: none; } }
+
+/* Von Hand */
+.brett { width: 100%; height: min(260px, 46dvh); border: 1px solid var(--linie-stark); border-radius: 9px; background: #fffefb; touch-action: none; cursor: crosshair; display: block; }
+.brettlinie { position: relative; }
+.brettlinie::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 24%; border-bottom: 1.5px dashed var(--linie-stark); pointer-events: none; }
+.erledigt { display: grid; justify-items: center; text-align: center; gap: 10px; }
+.erledigt .dateiname { font-weight: 600; overflow-wrap: anywhere; }
+.stapelknoepfe { display: grid; gap: 8px; width: 100%; }
